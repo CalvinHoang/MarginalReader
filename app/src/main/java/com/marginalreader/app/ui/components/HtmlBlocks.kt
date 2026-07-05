@@ -1,0 +1,166 @@
+package com.marginalreader.app.ui.components
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import com.marginalreader.app.data.remote.MrUrls
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
+
+/**
+ * A lightweight HTML-to-native model: post/comment HTML is parsed once into a list
+ * of blocks that HtmlContent renders as real Compose text, images, quotes, and lists.
+ */
+sealed interface HtmlBlock {
+    data class Paragraph(val text: AnnotatedString) : HtmlBlock
+    data class Heading(val level: Int, val text: AnnotatedString) : HtmlBlock
+    data class Quote(val blocks: List<HtmlBlock>) : HtmlBlock
+    data class ListBlock(val items: List<AnnotatedString>, val ordered: Boolean) : HtmlBlock
+    data class Image(val src: String, val alt: String) : HtmlBlock
+    data object Rule : HtmlBlock
+}
+
+/** Annotation tag carrying a link's destination URL. */
+const val URL_TAG = "URL"
+
+fun parseHtmlBlocks(html: String, linkColor: Color): List<HtmlBlock> {
+    val blocks = mutableListOf<HtmlBlock>()
+    Jsoup.parse(html).body().childNodes().forEach { parseNode(it, blocks, linkColor) }
+    return blocks.filterNot { it is HtmlBlock.Paragraph && it.text.text.isBlank() }
+}
+
+private val headingRegex = Regex("h[1-6]")
+
+private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Color) {
+    when (node) {
+        is TextNode -> {
+            if (node.text().isNotBlank()) {
+                blocks += HtmlBlock.Paragraph(buildInline(listOf(node), linkColor))
+            }
+        }
+        is Element -> when {
+            node.tagName() == "p" -> parseParagraph(node, blocks, linkColor)
+            node.tagName().matches(headingRegex) -> blocks += HtmlBlock.Heading(
+                level = node.tagName().substring(1).toInt(),
+                text = buildInline(node.childNodes(), linkColor),
+            )
+            node.tagName() == "blockquote" -> {
+                val inner = mutableListOf<HtmlBlock>()
+                node.childNodes().forEach { parseNode(it, inner, linkColor) }
+                if (inner.isNotEmpty()) blocks += HtmlBlock.Quote(inner)
+            }
+            node.tagName() == "ul" || node.tagName() == "ol" -> {
+                val items = node.children().toList()
+                    .filter { it.tagName() == "li" }
+                    .map { buildInline(it.childNodes(), linkColor) }
+                    .filter { it.text.isNotBlank() }
+                if (items.isNotEmpty()) blocks += HtmlBlock.ListBlock(items, ordered = node.tagName() == "ol")
+            }
+            node.tagName() == "img" -> emitImage(node, blocks)
+            node.tagName() == "figure" -> {
+                node.select("img").forEach { emitImage(it, blocks) }
+                node.selectFirst("figcaption")?.let { caption ->
+                    val text = buildInline(caption.childNodes(), linkColor)
+                    if (text.text.isNotBlank()) blocks += HtmlBlock.Paragraph(text)
+                }
+            }
+            node.tagName() == "hr" -> blocks += HtmlBlock.Rule
+            node.tagName() == "iframe" || node.tagName() == "embed" -> {
+                val src = MrUrls.absolute(node.attr("src"))
+                if (src.isNotBlank()) {
+                    blocks += HtmlBlock.Paragraph(buildAnnotatedString {
+                        pushStringAnnotation(URL_TAG, src)
+                        pushStyle(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+                        append("Open embedded content")
+                        pop(); pop()
+                    })
+                }
+            }
+            node.tagName() == "table" -> {
+                // Tables are rare on MR; degrade to readable text rather than dropping them.
+                val text = node.text()
+                if (text.isNotBlank()) blocks += HtmlBlock.Paragraph(AnnotatedString(text))
+            }
+            else -> {
+                // div/section/article and unknown wrappers: recurse if they hold block
+                // children, otherwise flatten to a paragraph.
+                if (node.children().any { it.isBlock }) {
+                    node.childNodes().forEach { parseNode(it, blocks, linkColor) }
+                } else {
+                    val text = buildInline(node.childNodes(), linkColor)
+                    if (text.text.isNotBlank()) blocks += HtmlBlock.Paragraph(text)
+                }
+            }
+        }
+    }
+}
+
+/** A paragraph may hold inline images; split it so images render full-width between text runs. */
+private fun parseParagraph(p: Element, blocks: MutableList<HtmlBlock>, linkColor: Color) {
+    val pending = mutableListOf<Node>()
+    fun flush() {
+        if (pending.isNotEmpty()) {
+            val text = buildInline(pending.toList(), linkColor)
+            if (text.text.isNotBlank()) blocks += HtmlBlock.Paragraph(text)
+            pending.clear()
+        }
+    }
+    p.childNodes().forEach { child ->
+        val imgs = (child as? Element)?.let { el ->
+            if (el.tagName() == "img") listOf(el) else el.select("img").toList()
+        }.orEmpty()
+        if (imgs.isNotEmpty() && (child as Element).text().isBlank()) {
+            flush()
+            imgs.forEach { emitImage(it, blocks) }
+        } else {
+            pending += child
+        }
+    }
+    flush()
+}
+
+private fun emitImage(img: Element, blocks: MutableList<HtmlBlock>) {
+    val src = MrUrls.absolute(img.attr("src"))
+    if (src.isNotBlank()) blocks += HtmlBlock.Image(src = src, alt = img.attr("alt"))
+}
+
+private fun buildInline(nodes: List<Node>, linkColor: Color): AnnotatedString = buildAnnotatedString {
+    nodes.forEach { appendInline(it, linkColor) }
+}
+
+private fun AnnotatedString.Builder.appendInline(node: Node, linkColor: Color) {
+    when (node) {
+        is TextNode -> append(node.text())
+        is Element -> when (node.tagName()) {
+            "br" -> append('\n')
+            "a" -> {
+                val href = MrUrls.absolute(node.attr("href"))
+                pushStringAnnotation(URL_TAG, href)
+                pushStyle(SpanStyle(color = linkColor))
+                node.childNodes().forEach { appendInline(it, linkColor) }
+                pop()
+                pop()
+            }
+            "b", "strong" -> withSpan(SpanStyle(fontWeight = FontWeight.Bold), node, linkColor)
+            "i", "em", "cite" -> withSpan(SpanStyle(fontStyle = FontStyle.Italic), node, linkColor)
+            "u" -> withSpan(SpanStyle(textDecoration = TextDecoration.Underline), node, linkColor)
+            "s", "del", "strike" -> withSpan(SpanStyle(textDecoration = TextDecoration.LineThrough), node, linkColor)
+            "code", "tt", "kbd" -> withSpan(SpanStyle(fontFamily = FontFamily.Monospace), node, linkColor)
+            "img" -> Unit // inline images are lifted out by parseParagraph
+            else -> node.childNodes().forEach { appendInline(it, linkColor) }
+        }
+    }
+}
+
+private fun AnnotatedString.Builder.withSpan(style: SpanStyle, node: Element, linkColor: Color) {
+    pushStyle(style)
+    node.childNodes().forEach { appendInline(it, linkColor) }
+    pop()
+}

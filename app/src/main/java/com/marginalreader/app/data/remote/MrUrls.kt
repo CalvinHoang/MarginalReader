@@ -1,0 +1,31 @@
+package com.marginalreader.app.data.remote
+
+import java.net.URLEncoder
+
+object MrUrls {
+    const val BASE = "https://marginalrevolution.com"
+    const val RECENT_FEED = "$BASE/feed"
+
+    // Verified URL shapes (the site's permalink base for archives is /marginalrevolution/):
+    //   category feed: /marginalrevolution/category/{slug}/feed
+    //   author feed:   /marginalrevolution/author/{slug}/feed   (e.g. tyler-cowen, alex-tabarrok)
+    //   search feed:   /?s={query}&feed=rss2
+    fun categoryFeed(slug: String) = "$BASE/marginalrevolution/category/${slugify(slug)}/feed"
+    fun authorFeed(slug: String) = "$BASE/marginalrevolution/author/${slugify(slug)}/feed"
+    fun searchFeed(query: String) = "$BASE/?s=${URLEncoder.encode(query.trim(), "UTF-8")}&feed=rss2"
+
+    /** Where "comment on the site" should land: the post's comment form anchor. */
+    fun respondUrl(postLink: String) = "$postLink#respond"
+
+    /** Strips query string/fragment so feed links and page links compare equal. */
+    fun canonical(link: String) = link.substringBefore('?').substringBefore('#').trimEnd('/')
+
+    /** Resolves protocol-relative and site-relative URLs found in post HTML. */
+    fun absolute(url: String): String = when {
+        url.startsWith("//") -> "https:$url"
+        url.startsWith("/") -> "$BASE$url"
+        else -> url
+    }
+
+    private fun slugify(raw: String) = raw.trim().lowercase().replace(Regex("\\s+"), "-")
+}
