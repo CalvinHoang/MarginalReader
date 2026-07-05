@@ -1,9 +1,11 @@
 package com.marginalreader.app.ui.navigation
 
 import android.net.Uri
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -21,23 +24,29 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.marginalreader.app.data.remote.MrUrls
+import com.marginalreader.app.ui.categories.CategoriesScreen
 import com.marginalreader.app.ui.feed.FeedScreen
 import com.marginalreader.app.ui.post.PostDetailScreen
+import com.marginalreader.app.ui.postlist.PostListScreen
 import com.marginalreader.app.ui.saved.SavedScreen
-import com.marginalreader.app.ui.views.ManageViewsScreen
 
 object Routes {
     const val FEED = "feed"
+    const val CATEGORIES = "categories"
     const val SAVED = "saved"
-    const val VIEWS = "views"
     const val POST = "post/{link}"
+    const val POSTS = "posts?feed={feed}&title={title}"
     fun post(link: String) = "post/${Uri.encode(link)}"
+    fun posts(feedUrl: String, title: String) =
+        "posts?feed=${Uri.encode(feedUrl)}&title=${Uri.encode(title)}"
 }
 
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
 private val bottomTabs = listOf(
     BottomTab(Routes.FEED, "Feed", Icons.Filled.Home),
+    BottomTab(Routes.CATEGORIES, "Categories", Icons.Filled.Category),
     BottomTab(Routes.SAVED, "Saved", Icons.Filled.Bookmark),
 )
 
@@ -48,6 +57,9 @@ fun MarginalReaderApp() {
     val currentRoute = backStackEntry?.destination?.route
 
     Scaffold(
+        // Top insets are handled per-screen (TopAppBars / MrHeader draw behind the
+        // status bar); the Scaffold only reserves space for the bottom bar.
+        contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
             if (currentRoute in bottomTabs.map { it.route }) {
                 NavigationBar {
@@ -79,7 +91,16 @@ fun MarginalReaderApp() {
             composable(Routes.FEED) {
                 FeedScreen(
                     onOpenPost = { link -> navController.navigate(Routes.post(link)) },
-                    onManageViews = { navController.navigate(Routes.VIEWS) },
+                    onSearch = { query ->
+                        navController.navigate(Routes.posts(MrUrls.searchFeed(query), "“$query”"))
+                    },
+                )
+            }
+            composable(Routes.CATEGORIES) {
+                CategoriesScreen(
+                    onOpenCategory = { label, slug ->
+                        navController.navigate(Routes.posts(MrUrls.categoryFeed(slug), label))
+                    },
                 )
             }
             composable(Routes.SAVED) {
@@ -87,8 +108,17 @@ fun MarginalReaderApp() {
                     onOpenPost = { link -> navController.navigate(Routes.post(link)) },
                 )
             }
-            composable(Routes.VIEWS) {
-                ManageViewsScreen(onBack = { navController.popBackStack() })
+            composable(
+                route = Routes.POSTS,
+                arguments = listOf(
+                    navArgument("feed") { type = NavType.StringType },
+                    navArgument("title") { type = NavType.StringType },
+                ),
+            ) {
+                PostListScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPost = { link -> navController.navigate(Routes.post(link)) },
+                )
             }
             composable(
                 route = Routes.POST,

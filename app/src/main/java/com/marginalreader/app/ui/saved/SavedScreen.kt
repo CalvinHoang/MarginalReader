@@ -1,6 +1,7 @@
 package com.marginalreader.app.ui.saved
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -42,6 +43,9 @@ fun SavedScreen(
     val posts by viewModel.posts.collectAsStateWithLifecycle()
 
     Scaffold(
+        // Bottom inset is already absorbed by the app-level NavigationBar; the
+        // TopAppBar handles the top inset itself.
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(

@@ -1,0 +1,69 @@
+package com.marginalreader.app.ui.postlist
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.marginalreader.app.ui.theme.MrGreen
+import com.marginalreader.app.ui.theme.RobotoFlex
+
+/** Generic paginated feed screen: a category's posts or search results. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PostListScreen(
+    onBack: () -> Unit,
+    onOpenPost: (String) -> Unit,
+    viewModel: PostListViewModel = hiltViewModel(),
+) {
+    val state by viewModel.paginator.state.collectAsStateWithLifecycle()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MrGreen,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                ),
+                title = {
+                    Text(
+                        viewModel.title,
+                        fontFamily = RobotoFlex,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 19.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        PostList(
+            state = state,
+            onOpenPost = onOpenPost,
+            onLoadMore = viewModel.paginator::loadNext,
+            onRetryInitial = viewModel.paginator::refresh,
+            modifier = Modifier.padding(innerPadding),
+        )
+    }
+}

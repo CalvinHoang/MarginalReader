@@ -12,16 +12,22 @@ site's green theming and typography (Roboto Flex headings, Open Sans UI, Merriwe
 - **Comment on the site** — posting stays on marginalrevolution.com (the form is protected
   by Cloudflare Turnstile); the app deep-links to the post's `#respond` anchor.
 - **Save posts** — bookmark posts to Room for offline reading.
-- **Saved views** — pin category, author, or search feeds as chips next to the Recent view.
+- **Categories** — the site's 25 author-tagged categories (scraped from `/categories`,
+  with a hardcoded fallback) as a dedicated tab, each opening its own paginated archive.
+- **Infinite scroll** — every list (recent, category, search) pages back through the
+  archive via WordPress `?paged=N`; a 404 marks the end.
+- **Search** — the header carries the blog's search box (`/?s={q}&feed=rss2`), with
+  results as a paginated list.
 
 ## Data sources (all verified against the live site)
 
 | What | Where |
 |------|-------|
 | Recent posts | `https://marginalrevolution.com/feed` (full content in `content:encoded`) |
+| Category list | `/categories` page (anchors into `/marginalrevolution/category/{slug}`) |
 | Category feed | `/marginalrevolution/category/{slug}/feed` |
-| Author feed | `/marginalrevolution/author/{slug}/feed` |
 | Search feed | `/?s={query}&feed=rss2` |
+| Pagination | any feed + `?paged=N` (HTTP 404 past the last page) |
 | Comments | post page HTML → `div.comment_thread[data-json]` |
 
 The site sits behind Cloudflare bot protection; all requests send a browser-like

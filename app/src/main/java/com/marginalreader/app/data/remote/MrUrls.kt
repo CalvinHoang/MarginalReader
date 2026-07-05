@@ -17,6 +17,16 @@ object MrUrls {
     /** Where "comment on the site" should land: the post's comment form anchor. */
     fun respondUrl(postLink: String) = "$postLink#respond"
 
+    /**
+     * WordPress paginates every feed with ?paged=N (page 1 is the bare URL);
+     * requesting past the last page returns HTTP 404, which callers treat as end-of-feed.
+     */
+    fun paged(feedUrl: String, page: Int): String = when {
+        page <= 1 -> feedUrl
+        '?' in feedUrl -> "$feedUrl&paged=$page"
+        else -> "$feedUrl?paged=$page"
+    }
+
     /** Strips query string/fragment so feed links and page links compare equal. */
     fun canonical(link: String) = link.substringBefore('?').substringBefore('#').trimEnd('/')
 
