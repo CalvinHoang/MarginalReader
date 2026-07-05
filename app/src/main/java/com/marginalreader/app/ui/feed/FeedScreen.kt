@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.toShortDisplayString
 import com.marginalreader.app.ui.components.MrHeader
+import com.marginalreader.app.ui.components.ThemeMenu
 import com.marginalreader.app.ui.postlist.PostList
 
 @Composable
@@ -42,6 +43,7 @@ fun FeedScreen(
         MrHeader(
             onSearch = onSearch,
             actions = {
+                ThemeMenu()
                 IconButton(onClick = viewModel.paginator::refresh) {
                     Icon(
                         Icons.Filled.Refresh,
@@ -53,7 +55,10 @@ fun FeedScreen(
         )
         PostList(
             state = state,
-            onOpenPost = onOpenPost,
+            onOpenPost = { link ->
+                viewModel.rememberDeck()
+                onOpenPost(link)
+            },
             onLoadMore = viewModel.paginator::loadNext,
             onRetryInitial = viewModel.paginator::refresh,
         )

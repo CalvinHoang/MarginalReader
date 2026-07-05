@@ -1,8 +1,13 @@
 package com.marginalreader.app.ui.navigation
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Category
@@ -13,15 +18,22 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.marginalreader.app.data.remote.MrUrls
@@ -30,8 +42,10 @@ import com.marginalreader.app.ui.feed.FeedScreen
 import com.marginalreader.app.ui.post.PostDetailScreen
 import com.marginalreader.app.ui.postlist.PostListScreen
 import com.marginalreader.app.ui.saved.SavedScreen
+import kotlinx.coroutines.launch
 
 object Routes {
+    const val HOME = "home"
     const val FEED = "feed"
     const val CATEGORIES = "categories"
     const val SAVED = "saved"
@@ -53,28 +67,88 @@ private val bottomTabs = listOf(
 @Composable
 fun MarginalReaderApp() {
     val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.HOME,
+    ) {
+        composable(Routes.HOME) {
+            HomeTabs(
+                onOpenPost = { link -> navController.navigate(Routes.post(link)) },
+                onOpenCategory = { label, slug ->
+                    navController.navigate(Routes.posts(MrUrls.categoryFeed(slug), label))
+                },
+                onSearch = { query ->
+                    navController.navigate(Routes.posts(MrUrls.searchFeed(query), "“$query”"))
+                },
+            )
+        }
+        composable(
+            route = Routes.POSTS,
+            arguments = listOf(
+                navArgument("feed") { type = NavType.StringType },
+                navArgument("title") { type = NavType.StringType },
+            ),
+        ) {
+            PostListScreen(
+                onBack = { navController.popBackStack() },
+                onOpenPost = { link -> navController.navigate(Routes.post(link)) },
+            )
+        }
+        composable(
+            route = Routes.POST,
+            arguments = listOf(navArgument("link") { type = NavType.StringType }),
+        ) {
+            PostDetailScreen(onBack = { navController.popBackStack() })
+        }
+    }
+}
+
+/**
+ * The three primary tabs as a swipeable [HorizontalPager]: swipe left/right between
+ * Feed, Categories, and Saved. The bottom navigation bar reflects and drives the
+ * pager, and slides away as the reader scrolls down into content — scrolling back
+ * up (or switching tabs) brings it back.
+ */
+@Composable
+private fun HomeTabs(
+    onOpenPost: (String) -> Unit,
+    onOpenCategory: (label: String, slug: String) -> Unit,
+    onSearch: (String) -> Unit,
+) {
+    val pagerState = rememberPagerState(pageCount = { bottomTabs.size })
+    val scope = rememberCoroutineScope()
+    var barVisible by remember { mutableStateOf(true) }
+
+    // Landing on a new tab always reveals the bar so it can't get stranded off-screen.
+    LaunchedEffect(pagerState.currentPage) { barVisible = true }
+
+    // Reveal the bar when the reader scrolls back up, hide it as they scroll down.
+    val hideOnScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -SCROLL_REVEAL_THRESHOLD) barVisible = false
+                else if (available.y > SCROLL_REVEAL_THRESHOLD) barVisible = true
+                return Offset.Zero
+            }
+        }
+    }
 
     Scaffold(
         // Top insets are handled per-screen (TopAppBars / MrHeader draw behind the
         // status bar); the Scaffold only reserves space for the bottom bar.
         contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
-            if (currentRoute in bottomTabs.map { it.route }) {
+            AnimatedVisibility(
+                visible = barVisible,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it },
+            ) {
                 NavigationBar {
-                    bottomTabs.forEach { tab ->
+                    bottomTabs.forEachIndexed { index, tab ->
                         NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            selected = pagerState.currentPage == index,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = { Text(tab.label) },
                         )
@@ -83,49 +157,20 @@ fun MarginalReaderApp() {
             }
         },
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Routes.FEED,
-            modifier = Modifier.padding(innerPadding),
-        ) {
-            composable(Routes.FEED) {
-                FeedScreen(
-                    onOpenPost = { link -> navController.navigate(Routes.post(link)) },
-                    onSearch = { query ->
-                        navController.navigate(Routes.posts(MrUrls.searchFeed(query), "“$query”"))
-                    },
-                )
-            }
-            composable(Routes.CATEGORIES) {
-                CategoriesScreen(
-                    onOpenCategory = { label, slug ->
-                        navController.navigate(Routes.posts(MrUrls.categoryFeed(slug), label))
-                    },
-                )
-            }
-            composable(Routes.SAVED) {
-                SavedScreen(
-                    onOpenPost = { link -> navController.navigate(Routes.post(link)) },
-                )
-            }
-            composable(
-                route = Routes.POSTS,
-                arguments = listOf(
-                    navArgument("feed") { type = NavType.StringType },
-                    navArgument("title") { type = NavType.StringType },
-                ),
-            ) {
-                PostListScreen(
-                    onBack = { navController.popBackStack() },
-                    onOpenPost = { link -> navController.navigate(Routes.post(link)) },
-                )
-            }
-            composable(
-                route = Routes.POST,
-                arguments = listOf(navArgument("link") { type = NavType.StringType }),
-            ) {
-                PostDetailScreen(onBack = { navController.popBackStack() })
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .padding(innerPadding)
+                .nestedScroll(hideOnScroll),
+        ) { page ->
+            when (bottomTabs[page].route) {
+                Routes.FEED -> FeedScreen(onOpenPost = onOpenPost, onSearch = onSearch)
+                Routes.CATEGORIES -> CategoriesScreen(onOpenCategory = onOpenCategory)
+                Routes.SAVED -> SavedScreen(onOpenPost = onOpenPost)
             }
         }
     }
 }
+
+// Ignore sub-pixel scroll jitter so the bar doesn't flicker while settling.
+private const val SCROLL_REVEAL_THRESHOLD = 1f

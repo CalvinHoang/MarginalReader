@@ -73,7 +73,13 @@ fun SavedScreen(
             else -> LazyColumn(Modifier.padding(innerPadding).fillMaxSize()) {
                 items(current, key = { it.link }) { post ->
                     Box(Modifier.fillMaxWidth()) {
-                        PostRow(post = post, onClick = { onOpenPost(post.link) })
+                        PostRow(
+                            post = post,
+                            onClick = {
+                                viewModel.rememberDeck()
+                                onOpenPost(post.link)
+                            },
+                        )
                         IconButton(
                             onClick = { viewModel.unsave(post.link) },
                             modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp),

@@ -60,7 +60,10 @@ fun PostListScreen(
     ) { innerPadding ->
         PostList(
             state = state,
-            onOpenPost = onOpenPost,
+            onOpenPost = { link ->
+                viewModel.rememberDeck()
+                onOpenPost(link)
+            },
             onLoadMore = viewModel.paginator::loadNext,
             onRetryInitial = viewModel.paginator::refresh,
             modifier = Modifier.padding(innerPadding),
