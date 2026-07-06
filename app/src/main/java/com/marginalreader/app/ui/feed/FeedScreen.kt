@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,6 +28,7 @@ import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.toShortDisplayString
 import com.marginalreader.app.ui.components.MrHeader
 import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.theme.MrInk
 import com.marginalreader.app.ui.postlist.PostList
 
 @Composable
@@ -43,14 +43,14 @@ fun FeedScreen(
         MrHeader(
             onSearch = onSearch,
             actions = {
-                ThemeMenu()
                 IconButton(onClick = viewModel.paginator::refresh) {
                     Icon(
                         Icons.Filled.Refresh,
                         contentDescription = "Refresh",
-                        tint = Color.White,
+                        tint = MrInk,
                     )
                 }
+                ThemeMenu(tint = MrInk)
             },
         )
         PostList(

@@ -2,9 +2,7 @@ package com.marginalreader.app.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -17,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marginalreader.app.data.preferences.ThemeMode
@@ -29,7 +26,7 @@ import com.marginalreader.app.ui.theme.ThemeViewModel
  */
 @Composable
 fun ThemeMenu(
-    tint: Color = Color.White,
+    tint: Color = Color.Black,
     viewModel: ThemeViewModel = hiltViewModel(),
 ) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -37,7 +34,11 @@ fun ThemeMenu(
 
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(mode.icon(), contentDescription = "Theme", tint = tint)
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = "Settings",
+                tint = tint,
+            )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             ThemeMode.entries.forEach { option ->
@@ -54,12 +55,6 @@ fun ThemeMenu(
             }
         }
     }
-}
-
-private fun ThemeMode.icon(): ImageVector = when (this) {
-    ThemeMode.SYSTEM -> Icons.Filled.BrightnessAuto
-    ThemeMode.LIGHT -> Icons.Filled.LightMode
-    ThemeMode.DARK -> Icons.Filled.DarkMode
 }
 
 private fun ThemeMode.label(): String = when (this) {
