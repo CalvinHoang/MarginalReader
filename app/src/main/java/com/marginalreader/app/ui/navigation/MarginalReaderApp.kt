@@ -11,8 +11,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -38,7 +38,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.marginalreader.app.data.remote.MrUrls
-import com.marginalreader.app.ui.categories.CategoriesScreen
+import com.marginalreader.app.ui.explore.ExploreScreen
 import com.marginalreader.app.ui.feed.FeedScreen
 import com.marginalreader.app.ui.post.PostDetailScreen
 import com.marginalreader.app.ui.postlist.PostListScreen
@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
 object Routes {
     const val HOME = "home"
     const val FEED = "feed"
-    const val CATEGORIES = "categories"
+    const val EXPLORE = "explore"
     const val SAVED = "saved"
     const val POST = "post/{link}"
     const val POSTS = "posts?feed={feed}&title={title}"
@@ -61,7 +61,7 @@ private data class BottomTab(val route: String, val label: String, val icon: Ima
 
 private val bottomTabs = listOf(
     BottomTab(Routes.FEED, "Feed", Icons.Filled.Home),
-    BottomTab(Routes.CATEGORIES, "Categories", Icons.Filled.Category),
+    BottomTab(Routes.EXPLORE, "Explore", Icons.Filled.Search),
     BottomTab(Routes.SAVED, "Saved", Icons.Filled.Bookmark),
 )
 
@@ -107,7 +107,7 @@ fun MarginalReaderApp() {
 
 /**
  * The three primary tabs as a swipeable [HorizontalPager]: swipe left/right between
- * Feed, Categories, and Saved. The bottom navigation bar reflects and drives the
+ * Feed, Explore, and Saved. The bottom navigation bar reflects and drives the
  * pager, and slides away as the reader scrolls down into content — scrolling back
  * up (or switching tabs) brings it back.
  */
@@ -166,8 +166,12 @@ private fun HomeTabs(
                 .nestedScroll(hideOnScroll),
         ) { page ->
             when (bottomTabs[page].route) {
-                Routes.FEED -> FeedScreen(onOpenPost = onOpenPost, onSearch = onSearch)
-                Routes.CATEGORIES -> CategoriesScreen(onOpenCategory = onOpenCategory)
+                Routes.FEED -> FeedScreen(onOpenPost = onOpenPost)
+                Routes.EXPLORE -> ExploreScreen(
+                    onSearch = onSearch,
+                    onOpenCategory = onOpenCategory,
+                    onOpenPost = onOpenPost,
+                )
                 Routes.SAVED -> SavedScreen(onOpenPost = onOpenPost)
             }
         }

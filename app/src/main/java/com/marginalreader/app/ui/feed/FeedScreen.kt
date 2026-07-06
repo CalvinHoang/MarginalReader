@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,29 +26,19 @@ import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.toShortDisplayString
 import com.marginalreader.app.ui.components.MrHeader
 import com.marginalreader.app.ui.components.ThemeMenu
-import com.marginalreader.app.ui.theme.MrInk
 import com.marginalreader.app.ui.postlist.PostList
 
 @Composable
 fun FeedScreen(
     onOpenPost: (String) -> Unit,
-    onSearch: (String) -> Unit,
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
         MrHeader(
-            onSearch = onSearch,
             actions = {
-                IconButton(onClick = viewModel.paginator::refresh) {
-                    Icon(
-                        Icons.Filled.Refresh,
-                        contentDescription = "Refresh",
-                        tint = MrInk,
-                    )
-                }
-                ThemeMenu(tint = MrInk)
+                ThemeMenu()
             },
         )
         PostList(
