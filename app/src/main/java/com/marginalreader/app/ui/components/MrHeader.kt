@@ -2,12 +2,12 @@ package com.marginalreader.app.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -42,7 +43,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.marginalreader.app.R
-import com.marginalreader.app.ui.theme.MrGray
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.MrInk
 import com.marginalreader.app.ui.theme.OpenSans
@@ -56,7 +56,7 @@ import com.marginalreader.app.ui.theme.OpenSans
  * World." tagline as a second line, so no separate tagline [Text] is drawn here.
  *
  * @param onSearch invoked on the IME search action with the trimmed, non-blank query.
- * @param actions trailing icon slot (e.g. refresh); icons are tinted white by the caller-set content color.
+ * @param actions compact trailing actions shown at the top right.
  */
 @Composable
 fun MrHeader(
@@ -71,15 +71,13 @@ fun MrHeader(
         modifier = modifier
             .fillMaxWidth()
             .background(MrGreen)
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp),
+            .statusBarsPadding(),
     ) {
-        // Logo (wordmark + tagline) on the left, trailing actions on the right.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp),
+                .height(54.dp)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
@@ -87,70 +85,70 @@ fun MrHeader(
                 contentDescription = "Marginal Revolution",
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart,
+                colorFilter = ColorFilter.tint(MrInk),
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp),
+                    .height(32.dp),
             )
-            CompositionLocalProvider(LocalContentColor provides Color.White) {
-                actions()
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        // Persistent search box styled like the blog's masthead search.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color.White),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Row(
+            Spacer(Modifier.width(8.dp))
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .width(96.dp)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(17.dp))
+                    .border(1.dp, Color.White, RoundedCornerShape(17.dp)),
+                contentAlignment = Alignment.CenterStart,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MrGray,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) {
-                        Text(
-                            text = "Search",
-                            color = MrGray,
-                            fontFamily = OpenSans,
-                            fontSize = 15.sp,
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = "Search",
+                                color = Color.White,
+                                fontFamily = OpenSans,
+                                fontSize = 13.sp,
+                            )
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = Color.White,
+                                fontFamily = OpenSans,
+                                fontSize = 13.sp,
+                            ),
+                            cursorBrush = SolidColor(Color.White),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    val trimmed = query.trim()
+                                    if (trimmed.isNotEmpty()) onSearch(trimmed)
+                                    focusManager.clearFocus()
+                                },
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(
-                            color = MrInk,
-                            fontFamily = OpenSans,
-                            fontSize = 15.sp,
-                        ),
-                        cursorBrush = SolidColor(MrGreen),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = {
-                                val trimmed = query.trim()
-                                if (trimmed.isNotEmpty()) onSearch(trimmed)
-                                focusManager.clearFocus()
-                            },
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
+            CompositionLocalProvider(LocalContentColor provides MrInk) { actions() }
         }
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+                .background(Color.Black),
+        )
     }
 }

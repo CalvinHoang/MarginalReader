@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -33,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,12 +57,36 @@ import com.marginalreader.app.ui.components.HtmlContent
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.OpenSans
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Hosts the tapped article in a [HorizontalPager] over the deck it came from, so the
+ * reader can swipe left/right to the next/previous article — feed, category, search,
+ * or saved. Each page is an independent [PostDetailPage] with its own view model.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PostDetailScreen(
     onBack: () -> Unit,
-    viewModel: PostDetailViewModel = hiltViewModel(),
+    viewModel: PostPagerViewModel = hiltViewModel(),
 ) {
+    val links = viewModel.links
+    val pagerState = rememberPagerState(initialPage = viewModel.startIndex) { links.size }
+    HorizontalPager(
+        state = pagerState,
+        key = { page -> links[page] },
+    ) { page ->
+        PostDetailPage(link = links[page], onBack = onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PostDetailPage(
+    link: String,
+    onBack: () -> Unit,
+    viewModel: PostDetailViewModel = hiltViewModel(key = link),
+) {
+    LaunchedEffect(link) { viewModel.bind(link) }
+
     val post by viewModel.post.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val commentsState by viewModel.commentsState.collectAsStateWithLifecycle()
@@ -87,7 +115,7 @@ fun PostDetailScreen(
                             contentDescription = if (isSaved) "Remove from saved" else "Save post",
                         )
                     }
-                    IconButton(onClick = { uriHandler.openUri(viewModel.link) }) {
+                    IconButton(onClick = { uriHandler.openUri(link) }) {
                         Icon(Icons.Filled.OpenInBrowser, contentDescription = "Open on the site")
                     }
                 },
@@ -185,7 +213,7 @@ fun PostDetailScreen(
             }
             item {
                 OutlinedButton(
-                    onClick = { uriHandler.openUri(MrUrls.respondUrl(viewModel.link)) },
+                    onClick = { uriHandler.openUri(MrUrls.respondUrl(link)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)

@@ -1,6 +1,5 @@
 package com.marginalreader.app.ui.post
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.marginalreader.app.data.repository.CommentRepository
@@ -10,25 +9,33 @@ import com.marginalreader.app.domain.model.Comment
 import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.countRecursive
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import javax.inject.Inject
 
+/**
+ * One instance backs one article in the detail pager (keyed by link). The link
+ * isn't known at construction — the pager [bind]s it once the page is composed —
+ * so all post-dependent flows hang off [_link] rather than a constructor arg.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PostDetailViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    feedRepository: FeedRepository,
+    private val feedRepository: FeedRepository,
     private val savedRepository: SavedRepository,
     private val commentRepository: CommentRepository,
 ) : ViewModel() {
 
-    val link: String = checkNotNull(savedStateHandle["link"])
+    private val _link = MutableStateFlow<String?>(null)
 
     /** Sort orders matching the site's comment controls. */
     enum class CommentSort(val label: String) { TOP("Top"), NEWEST("Newest"), OLDEST("Oldest") }
@@ -42,7 +49,8 @@ class PostDetailViewModel @Inject constructor(
     private val _post = MutableStateFlow<Post?>(null)
     val post: StateFlow<Post?> = _post.asStateFlow()
 
-    val isSaved: StateFlow<Boolean> = savedRepository.observeIsSaved(link)
+    val isSaved: StateFlow<Boolean> = _link.filterNotNull()
+        .flatMapLatest { savedRepository.observeIsSaved(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _sort = MutableStateFlow(CommentSort.TOP)
@@ -60,7 +68,10 @@ class PostDetailViewModel @Inject constructor(
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CommentsState.Loading)
 
-    init {
+    /** Attaches this view model to an article. Idempotent; safe to call on recomposition. */
+    fun bind(link: String) {
+        if (_link.value == link) return
+        _link.value = link
         viewModelScope.launch {
             _post.value = feedRepository.cachedPost(link) ?: savedRepository.getSavedPost(link)
         }
@@ -68,6 +79,7 @@ class PostDetailViewModel @Inject constructor(
     }
 
     fun loadComments() {
+        val link = _link.value ?: return
         _commentsError.value = null
         _rawComments.value = null
         viewModelScope.launch {
