@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -110,6 +111,7 @@ fun MarginalReaderApp() {
  * pager, and slides away as the reader scrolls down into content — scrolling back
  * up (or switching tabs) brings it back.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeTabs(
     onOpenPost: (String) -> Unit,

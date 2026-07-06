@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -61,6 +62,7 @@ import com.marginalreader.app.ui.theme.OpenSans
  * reader can swipe left/right to the next/previous article — feed, category, search,
  * or saved. Each page is an independent [PostDetailPage] with its own view model.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PostDetailScreen(
     onBack: () -> Unit,
