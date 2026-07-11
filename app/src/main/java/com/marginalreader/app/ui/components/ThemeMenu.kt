@@ -2,12 +2,14 @@ package com.marginalreader.app.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,12 +23,12 @@ import com.marginalreader.app.data.preferences.ThemeMode
 import com.marginalreader.app.ui.theme.ThemeViewModel
 
 /**
- * Overflow action that lets the reader pick System / Light / Dark. Placed in the
- * feed masthead; the choice is persisted and applied app-wide via [ThemeViewModel].
+ * Overflow action for app-level destinations and display preferences.
  */
 @Composable
 fun ThemeMenu(
     tint: Color = Color.Black,
+    onOpenSaved: (() -> Unit)? = null,
     viewModel: ThemeViewModel = hiltViewModel(),
 ) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -41,24 +43,35 @@ fun ThemeMenu(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ThemeMode.entries.forEach { option ->
+            if (onOpenSaved != null) {
                 DropdownMenuItem(
-                    text = { Text(option.label()) },
+                    text = { Text("Saved posts") },
                     onClick = {
-                        viewModel.setThemeMode(option)
                         expanded = false
+                        onOpenSaved()
                     },
-                    leadingIcon = {
-                        RadioButton(selected = option == mode, onClick = null)
-                    },
+                    leadingIcon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
                 )
             }
+            DropdownMenuItem(
+                text = { Text("Dark mode") },
+                onClick = { viewModel.toggleDarkMode() },
+                leadingIcon = { Icon(Icons.Filled.DarkMode, contentDescription = null) },
+                trailingIcon = {
+                    Switch(
+                        checked = mode == ThemeMode.DARK,
+                        onCheckedChange = { viewModel.toggleDarkMode() },
+                    )
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Use system theme") },
+                onClick = {
+                    viewModel.setThemeMode(ThemeMode.SYSTEM)
+                    expanded = false
+                },
+                enabled = mode != ThemeMode.SYSTEM,
+            )
         }
     }
-}
-
-private fun ThemeMode.label(): String = when (this) {
-    ThemeMode.SYSTEM -> "System default"
-    ThemeMode.LIGHT -> "Light"
-    ThemeMode.DARK -> "Dark"
 }
