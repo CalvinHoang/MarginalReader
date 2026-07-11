@@ -1,6 +1,5 @@
 package com.marginalreader.app.ui.conversation
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,11 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,21 +68,14 @@ fun CwtHeader(
                         ),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "Conversations\nwith Tyler",
-                            fontFamily = RobotoFlex,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp,
-                            lineHeight = 16.sp,
-                            color = CwtInk,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CwtMark(Modifier.size(34.dp))
-                    }
+                    Text(
+                        "Conversations\nwith Tyler",
+                        fontFamily = RobotoFlex,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 16.sp,
+                        lineHeight = 16.sp,
+                        color = CwtInk,
+                    )
                 }
                 Spacer(Modifier.size(8.dp))
                 actions()
@@ -99,27 +88,5 @@ fun CwtHeader(
                 .height(4.dp)
                 .background(CwtAccent.copy(alpha = 0.55f)),
         )
-    }
-}
-
-@Composable
-private fun CwtMark(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.14f
-        val left = size.width * 0.08f
-        val top = size.height * 0.08f
-        val arcSize = Size(size.width * 0.82f, size.height * 0.84f)
-        repeat(3) { index ->
-            val inset = index * size.minDimension * 0.18f
-            drawArc(
-                color = CwtInk,
-                startAngle = 66f,
-                sweepAngle = 228f,
-                useCenter = false,
-                topLeft = androidx.compose.ui.geometry.Offset(left + inset, top + inset),
-                size = Size(arcSize.width - inset * 2f, arcSize.height - inset * 2f),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
     }
 }

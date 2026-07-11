@@ -1,6 +1,5 @@
 package com.marginalreader.app.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,20 +12,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.marginalreader.app.R
+import androidx.compose.ui.unit.sp
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.MrInk
+import com.marginalreader.app.ui.theme.RobotoFlex
 
-/** Compact Marginal Revolution masthead for the chronological Feed. */
+/**
+ * Compact masthead for the chronological Feed. Prints the source site's
+ * name in the app's own type — the site's logo vector and slogan are its
+ * trademarks and are deliberately not reproduced.
+ */
 @Composable
 fun MrHeader(
     modifier: Modifier = Modifier,
@@ -40,23 +43,30 @@ fun MrHeader(
         actions = actions,
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            Image(
-                painter = painterResource(R.drawable.mr_logo),
-                contentDescription = "Marginal Revolution",
-                contentScale = ContentScale.Fit,
-                alignment = Alignment.CenterStart,
-                colorFilter = ColorFilter.tint(MrInk),
-                modifier = Modifier
-                    .fillMaxWidth(0.65f)
-                    .height(30.dp)
-                    .then(
-                        if (onTitleClick != null) {
-                            Modifier.clickable(onClick = onTitleClick)
-                        } else {
-                            Modifier
-                        },
-                    ),
-            )
+            Row(
+                modifier = if (onTitleClick != null) {
+                    Modifier.clickable(onClick = onTitleClick)
+                } else {
+                    Modifier
+                },
+            ) {
+                Text(
+                    "MARGINAL",
+                    fontFamily = RobotoFlex,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 21.sp,
+                    lineHeight = 22.sp,
+                    color = MrInk,
+                )
+                Text(
+                    "REVOLUTION",
+                    fontFamily = RobotoFlex,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 21.sp,
+                    lineHeight = 22.sp,
+                    color = MrInk,
+                )
+            }
         }
     }
 }

@@ -88,7 +88,7 @@ fun ExploreScreen(
     val topPostsListState = rememberLazyListState()
     val randomListState = rememberLazyListState()
     val commentsListState = rememberLazyListState()
-    val tabs = listOf("Top Posts", "Random", "Comment")
+    val tabs = listOf("Top Posts", "Random", "Comments")
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
     val tabActions = listOf(
