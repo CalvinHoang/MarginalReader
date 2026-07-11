@@ -41,7 +41,7 @@ Requirements for the current implementation pass:
 - Saved should be opened from the three-dot menu, with a back arrow.
 - Theme settings should be compact: dark/light toggle plus optional system theme reset.
 - Conversations should be its own third panel with distinct Conversations with Tyler branding and coloring.
-- True pull-to-refresh remains an open implementation item because the currently cached Compose Material3 dependency does not expose a clean pull-to-refresh API.
+- Pull-to-refresh is implemented with Compose Material pull refresh on feed-style screens while the app continues to use Material3 for the rest of the UI.
 
 ## Current baseline
 

@@ -30,10 +30,37 @@ fun MrHeader(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    MrTopRibbon(
+        modifier = modifier,
+        containerColor = MrGreen,
+        contentColor = MrInk,
+        actions = actions,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.mr_logo),
+            contentDescription = "Marginal Revolution",
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.CenterStart,
+            colorFilter = ColorFilter.tint(MrInk),
+            modifier = Modifier
+                .weight(1f)
+                .height(32.dp),
+        )
+    }
+}
+
+@Composable
+fun MrTopRibbon(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MrGreen,
+    contentColor: Color = MrInk,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable RowScope.() -> Unit,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MrGreen)
+            .background(containerColor)
             .statusBarsPadding(),
     ) {
         Row(
@@ -43,17 +70,10 @@ fun MrHeader(
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painter = painterResource(R.drawable.mr_logo),
-                contentDescription = "Marginal Revolution",
-                contentScale = ContentScale.Fit,
-                alignment = Alignment.CenterStart,
-                colorFilter = ColorFilter.tint(MrInk),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(32.dp),
-            )
-            CompositionLocalProvider(LocalContentColor provides MrInk) { actions() }
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                content()
+                actions()
+            }
         }
         Spacer(
             Modifier

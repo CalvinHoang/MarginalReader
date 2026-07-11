@@ -9,4 +9,5 @@ data class ConversationEpisode(
     val description: String,
     val transcriptHtml: String = "",
     val youtubeUrl: String? = null,
+    val mrPostUrl: String? = null,
 )

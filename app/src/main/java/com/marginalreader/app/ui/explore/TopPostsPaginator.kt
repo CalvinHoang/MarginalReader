@@ -33,18 +33,28 @@ class TopPostsPaginator(
         job?.cancel()
         pages = null
         cursor = 0
-        _state.value = PostPaginator.State()
+        _state.update {
+            it.copy(
+                isLoadingInitial = it.posts.isEmpty(),
+                isRefreshing = it.posts.isNotEmpty(),
+                isLoadingMore = false,
+                endReached = false,
+                initialError = null,
+                loadMoreError = null,
+            )
+        }
         loadNext()
     }
 
     fun loadNext() {
         if (job?.isActive == true || _state.value.endReached) return
+        val refreshing = _state.value.isRefreshing
         job = scope.launch {
             val initial = _state.value.posts.isEmpty()
             _state.update {
                 it.copy(
                     isLoadingInitial = initial,
-                    isLoadingMore = !initial,
+                    isLoadingMore = !initial && !refreshing,
                     initialError = null,
                     loadMoreError = null,
                 )
@@ -59,9 +69,11 @@ class TopPostsPaginator(
                         .sortedByDescending { it.commentCount ?: 0 }
                 }
                 _state.update { state ->
+                    val posts = if (state.isRefreshing) found else state.posts + found
                     state.copy(
-                        posts = (state.posts + found).distinctBy { it.link },
+                        posts = posts.distinctBy { it.link },
                         isLoadingInitial = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         endReached = cursor >= orderedPages.size,
                     )
@@ -72,6 +84,7 @@ class TopPostsPaginator(
                 _state.update {
                     it.copy(
                         isLoadingInitial = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         initialError = if (initial) e.message ?: "Couldn't load top posts" else it.initialError,
                         loadMoreError = if (!initial) e.message ?: "Couldn't load more top posts" else null,

@@ -23,6 +23,7 @@ class TopCommentsPaginator(
     data class State(
         val comments: List<FeaturedComment> = emptyList(),
         val isLoadingInitial: Boolean = true,
+        val isRefreshing: Boolean = false,
         val isLoadingMore: Boolean = false,
         val endReached: Boolean = false,
         val initialError: String? = null,
@@ -44,18 +45,28 @@ class TopCommentsPaginator(
         job?.cancel()
         pages = null
         cursor = 0
-        _state.value = State()
+        _state.update {
+            it.copy(
+                isLoadingInitial = it.comments.isEmpty(),
+                isRefreshing = it.comments.isNotEmpty(),
+                isLoadingMore = false,
+                endReached = false,
+                initialError = null,
+                loadMoreError = null,
+            )
+        }
         loadNext()
     }
 
     fun loadNext() {
         if (job?.isActive == true || _state.value.endReached) return
+        val refreshing = _state.value.isRefreshing
         job = scope.launch {
             val initial = _state.value.comments.isEmpty()
             _state.update {
                 it.copy(
                     isLoadingInitial = initial,
-                    isLoadingMore = !initial,
+                    isLoadingMore = !initial && !refreshing,
                     initialError = null,
                     loadMoreError = null,
                 )
@@ -82,9 +93,11 @@ class TopCommentsPaginator(
                     }
                 }
                 _state.update { state ->
+                    val comments = if (state.isRefreshing) found else state.comments + found
                     state.copy(
-                        comments = (state.comments + found).distinctBy { "${it.post.link}#${it.comment.id}" },
+                        comments = comments.distinctBy { "${it.post.link}#${it.comment.id}" },
                         isLoadingInitial = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         endReached = cursor >= orderedPages.size,
                     )
@@ -95,6 +108,7 @@ class TopCommentsPaginator(
                 _state.update {
                     it.copy(
                         isLoadingInitial = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         initialError = if (initial) e.message ?: "Couldn't load top comments" else it.initialError,
                         loadMoreError = if (!initial) e.message ?: "Couldn't load more top comments" else null,

@@ -19,8 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,6 +33,7 @@ import com.marginalreader.app.domain.model.ConversationEpisode
 import com.marginalreader.app.ui.components.EmptyState
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
+import com.marginalreader.app.ui.components.RefreshableBox
 import com.marginalreader.app.ui.components.ThemeMenu
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,31 +47,7 @@ fun ConversationsScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
-            Column {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color(0xFFF5EFE2),
-                        titleContentColor = Color.Black,
-                        actionIconContentColor = Color.Black,
-                    ),
-                    title = {
-                        Column {
-                            Text(
-                                "Conversations",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Black,
-                            )
-                            Text(
-                                "with Tyler",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    },
-                    actions = { ThemeMenu(onOpenSaved = onOpenSaved) },
-                )
-                HorizontalDivider(thickness = 12.dp, color = Color.Black)
-            }
+            CwtHeader(actions = { ThemeMenu(tint = Color.White, onOpenSaved = onOpenSaved) })
         },
     ) { innerPadding ->
         when {
@@ -86,24 +61,16 @@ fun ConversationsScreen(
                 "No Conversations episodes found.",
                 Modifier.padding(innerPadding),
             )
-            else -> LazyColumn(Modifier.padding(innerPadding).fillMaxSize()) {
-                item(key = "intro") {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text(
-                            "Latest episodes",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            "Interviews, transcripts, and video links.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            else -> RefreshableBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.padding(innerPadding),
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(state.episodes, key = { it.url }) { episode ->
+                        ConversationRow(episode = episode, onClick = { onOpenEpisode(episode.url) })
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                }
-                items(state.episodes, key = { it.url }) { episode ->
-                    ConversationRow(episode = episode, onClick = { onOpenEpisode(episode.url) })
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }

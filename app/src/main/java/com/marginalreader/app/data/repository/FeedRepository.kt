@@ -4,6 +4,9 @@ import com.marginalreader.app.data.remote.MrClient
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.data.remote.RssParser
 import com.marginalreader.app.domain.model.Post
+import org.jsoup.Jsoup
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,4 +29,54 @@ class FeedRepository @Inject constructor(
         client.pageExists(MrUrls.paged(feedUrl, page))
 
     fun cachedPost(link: String): Post? = postCache[link]
+
+    suspend fun fetchPost(link: String): Post {
+        val canonical = MrUrls.canonical(link)
+        postCache[canonical]?.let { return it }
+        return parsePostPage(canonical, client.fetchString(canonical)).also {
+            postCache[it.link] = it
+        }
+    }
+
+    private fun parsePostPage(link: String, html: String): Post {
+        val doc = Jsoup.parse(html, MrUrls.BASE)
+        val article = doc.selectFirst("article, main, .post, body") ?: doc.body()
+        val content = article.selectFirst(".entry-content, .post-content, .article-content")
+            ?: article.selectFirst("article")
+            ?: article
+        val contentHtml = content.select("p, blockquote, ul, ol, pre, figure").joinToString("\n") { it.outerHtml() }
+            .ifBlank { content.html() }
+        val title = article.selectFirst("h1.entry-title, h1, .entry-title")
+            ?.text()
+            ?.trim()
+            .orEmpty()
+            .ifBlank { doc.title().substringBefore(" - Marginal REVOLUTION") }
+
+        return Post(
+            link = link,
+            title = title,
+            author = article.selectFirst(".author, .byline, [rel=author]")?.text()?.trim().orEmpty(),
+            publishedAt = parsePublishedAt(doc.selectFirst("time[datetime], meta[property=article:published_time]")),
+            categories = article.select(".cat-links a, a[rel=category tag], .category a")
+                .map { it.text().trim() }
+                .filter { it.isNotBlank() }
+                .distinct(),
+            contentHtml = contentHtml,
+            excerpt = buildExcerpt(contentHtml),
+            commentCount = null,
+        )
+    }
+
+    private fun parsePublishedAt(element: org.jsoup.nodes.Element?): ZonedDateTime? {
+        val raw = element?.attr("datetime")?.ifBlank { element.attr("content") }.orEmpty()
+        return runCatching { ZonedDateTime.parse(raw) }
+            .getOrElse {
+                runCatching { ZonedDateTime.parse(raw, DateTimeFormatter.ISO_OFFSET_DATE_TIME) }.getOrNull()
+            }
+    }
+
+    private fun buildExcerpt(html: String): String {
+        val text = Jsoup.parse(html).text()
+        return if (text.length <= 240) text else text.take(240).substringBeforeLast(' ') + "..."
+    }
 }
