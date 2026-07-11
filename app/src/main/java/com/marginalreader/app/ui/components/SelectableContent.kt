@@ -2,6 +2,7 @@ package com.marginalreader.app.ui.components
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,8 +23,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalTextToolbar
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.TextToolbarStatus
+import kotlinx.coroutines.withTimeoutOrNull
 
 private class SelectionClearCoordinator {
     var version by mutableStateOf(0)
@@ -54,7 +57,10 @@ fun SelectableSurface(
     content: @Composable () -> Unit,
 ) {
     val coordinator = LocalSelectionClearCoordinator.current
-    val toolbar = rememberSelectionTextToolbar(coordinator::clearAll)
+    val viewConfiguration = LocalViewConfiguration.current
+    val toolbar = rememberSelectionTextToolbar(
+        clearAllSelections = coordinator::clearAll,
+    )
     var localResetKey by remember { mutableStateOf(0) }
 
     fun resetSelectionContainer() {
@@ -71,7 +77,7 @@ fun SelectableSurface(
     val clearOnScroll = remember(coordinator) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.Drag) coordinator.clearAll()
+                if (source == NestedScrollSource.UserInput) coordinator.clearAll()
                 return Offset.Zero
             }
         }
@@ -82,7 +88,10 @@ fun SelectableSurface(
             SelectionContainer(
                 modifier = modifier
                     .nestedScroll(clearOnScroll)
-                    .clearSelectionOnPlainTap(coordinator::clearAll),
+                    .clearSelectionOnPlainTap(
+                        longPressTimeoutMillis = viewConfiguration.longPressTimeoutMillis,
+                        clearAll = coordinator::clearAll,
+                    ),
             ) {
                 content()
             }
@@ -90,15 +99,23 @@ fun SelectableSurface(
     }
 }
 
-private fun Modifier.clearSelectionOnPlainTap(clearAll: () -> Unit): Modifier = pointerInput(clearAll) {
+private fun Modifier.clearSelectionOnPlainTap(
+    longPressTimeoutMillis: Long,
+    clearAll: () -> Unit,
+): Modifier = pointerInput(longPressTimeoutMillis, clearAll) {
     awaitEachGesture {
-        val down = awaitFirstDown(pass = PointerEventPass.Final)
-        if (!down.isConsumed) clearAll()
+        awaitFirstDown(pass = PointerEventPass.Final)
+        val up = withTimeoutOrNull(longPressTimeoutMillis) {
+            waitForUpOrCancellation(pass = PointerEventPass.Final)
+        }
+        if (up != null && !up.isConsumed) clearAll()
     }
 }
 
 @Composable
-private fun rememberSelectionTextToolbar(clearAllSelections: () -> Unit): TextToolbar {
+private fun rememberSelectionTextToolbar(
+    clearAllSelections: () -> Unit,
+): TextToolbar {
     val platformToolbar = LocalTextToolbar.current
     return remember(platformToolbar, clearAllSelections) {
         ClearingTextToolbar(

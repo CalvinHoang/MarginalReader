@@ -47,8 +47,8 @@ fun MrHeader(
                 alignment = Alignment.CenterStart,
                 colorFilter = ColorFilter.tint(MrInk),
                 modifier = Modifier
-                    .fillMaxWidth(0.42f)
-                    .height(26.dp)
+                    .fillMaxWidth(0.65f)
+                    .height(30.dp)
                     .then(
                         if (onTitleClick != null) {
                             Modifier.clickable(onClick = onTitleClick)

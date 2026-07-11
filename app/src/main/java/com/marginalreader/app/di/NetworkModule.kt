@@ -1,9 +1,11 @@
 package com.marginalreader.app.di
 
 import android.content.Context
-import coil.ImageLoader
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
 import com.marginalreader.app.BuildConfig
 import dagger.Module
 import dagger.Provides
@@ -15,6 +17,7 @@ import okhttp3.Cache
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import okio.Path.Companion.toOkioPath
 import javax.inject.Singleton
 
 // marginalrevolution.com sits behind Cloudflare bot protection; a browser-like UA
@@ -60,11 +63,13 @@ object NetworkModule {
         @ApplicationContext context: Context,
         client: OkHttpClient,
     ): ImageLoader = ImageLoader.Builder(context)
-        .okHttpClient(client)
-        .memoryCache { MemoryCache.Builder(context).maxSizePercent(0.25).build() }
+        .components {
+            add(OkHttpNetworkFetcherFactory(callFactory = { client.newBuilder().build() }))
+        }
+        .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }
         .diskCache {
             DiskCache.Builder()
-                .directory(context.cacheDir.resolve("image_cache"))
+                .directory(context.cacheDir.resolve("image_cache").toOkioPath())
                 .maxSizeBytes(256L * 1024 * 1024)
                 .build()
         }

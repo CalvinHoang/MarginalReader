@@ -2,12 +2,15 @@ package com.marginalreader.app.ui.components
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import com.marginalreader.app.data.remote.MrUrls
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -26,9 +29,6 @@ sealed interface HtmlBlock {
     data class Image(val src: String, val alt: String) : HtmlBlock
     data object Rule : HtmlBlock
 }
-
-/** Annotation tag carrying a link's destination URL. */
-const val URL_TAG = "URL"
 
 fun parseHtmlBlocks(html: String, linkColor: Color): List<HtmlBlock> {
     val blocks = mutableListOf<HtmlBlock>()
@@ -76,10 +76,13 @@ private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Col
                 val src = MrUrls.absolute(node.attr("src"))
                 if (src.isNotBlank()) {
                     blocks += HtmlBlock.Paragraph(buildAnnotatedString {
-                        pushStringAnnotation(URL_TAG, src)
-                        pushStyle(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
-                        append("Open embedded content")
-                        pop(); pop()
+                        appendLink(
+                            url = src,
+                            linkColor = linkColor,
+                            decoration = TextDecoration.Underline,
+                        ) {
+                            append("Open embedded content")
+                        }
                     })
                 }
             }
@@ -142,11 +145,13 @@ private fun AnnotatedString.Builder.appendInline(node: Node, linkColor: Color) {
             "br" -> append('\n')
             "a" -> {
                 val href = MrUrls.absolute(node.attr("href"))
-                pushStringAnnotation(URL_TAG, href)
-                pushStyle(SpanStyle(color = linkColor))
-                node.childNodes().forEach { appendInline(it, linkColor) }
-                pop()
-                pop()
+                if (href.isBlank()) {
+                    node.childNodes().forEach { appendInline(it, linkColor) }
+                } else {
+                    appendLink(url = href, linkColor = linkColor) {
+                        node.childNodes().forEach { appendInline(it, linkColor) }
+                    }
+                }
             }
             "b", "strong" -> withSpan(SpanStyle(fontWeight = FontWeight.Bold), node, linkColor)
             "i", "em", "cite" -> withSpan(SpanStyle(fontStyle = FontStyle.Italic), node, linkColor)
@@ -157,6 +162,23 @@ private fun AnnotatedString.Builder.appendInline(node: Node, linkColor: Color) {
             else -> node.childNodes().forEach { appendInline(it, linkColor) }
         }
     }
+}
+
+private inline fun AnnotatedString.Builder.appendLink(
+    url: String,
+    linkColor: Color,
+    decoration: TextDecoration? = null,
+    content: AnnotatedString.Builder.() -> Unit,
+) {
+    withLink(
+        LinkAnnotation.Url(
+            url = url,
+            styles = TextLinkStyles(
+                style = SpanStyle(color = linkColor, textDecoration = decoration),
+            ),
+        ),
+        content,
+    )
 }
 
 private fun AnnotatedString.Builder.withSpan(style: SpanStyle, node: Element, linkColor: Color) {

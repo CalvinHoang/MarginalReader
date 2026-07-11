@@ -10,22 +10,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.marginalreader.app.ui.theme.Merriweather
 import com.marginalreader.app.ui.theme.MrGreenSoft
 import com.marginalreader.app.ui.theme.RobotoFlex
@@ -122,14 +121,8 @@ private fun RenderBlock(block: HtmlBlock, bodyStyle: TextStyle) {
 
 @Composable
 private fun LinkedText(text: AnnotatedString, style: TextStyle) {
-    val uriHandler = LocalUriHandler.current
-    ClickableText(
+    Text(
         text = text,
         style = style,
-        onClick = { offset ->
-            text.getStringAnnotations(URL_TAG, offset, offset).firstOrNull()?.let { annotation ->
-                runCatching { uriHandler.openUri(annotation.item) }
-            }
-        },
     )
 }
