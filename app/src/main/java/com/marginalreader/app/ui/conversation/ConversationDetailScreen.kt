@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -36,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.HtmlContent
 import com.marginalreader.app.ui.components.LoadingState
+import com.marginalreader.app.ui.components.SelectableSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +71,7 @@ fun ConversationDetailScreen(
                         .fillMaxSize(),
                 ) {
                     item {
-                        SelectionContainer {
+                        SelectableSurface {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
                                 Text(
                                     episode.title,

@@ -16,7 +16,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -55,6 +54,7 @@ import com.marginalreader.app.domain.model.toCommentDisplayString
 import com.marginalreader.app.domain.model.toDisplayString
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.HtmlContent
+import com.marginalreader.app.ui.components.SelectableSurface
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.OpenSans
 
@@ -144,7 +144,7 @@ private fun PostDetailPage(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                SelectionContainer {
+                SelectableSurface {
                     Column(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) {
                     Text(
                         text = currentPost.title,
@@ -304,7 +304,7 @@ private fun CommentItem(comment: Comment, depth: Int) {
             )
             Spacer(Modifier.width(10.dp))
         }
-        SelectionContainer {
+        SelectableSurface {
             Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
