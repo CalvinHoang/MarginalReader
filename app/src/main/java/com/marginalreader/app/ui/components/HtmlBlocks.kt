@@ -73,7 +73,7 @@ private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Col
             }
             node.tagName() == "hr" -> blocks += HtmlBlock.Rule
             node.tagName() == "iframe" || node.tagName() == "embed" -> {
-                val src = MrUrls.absolute(node.attr("src"))
+                val src = MrUrls.browsableUrl(node.attr("src"))
                 if (src.isNotBlank()) {
                     blocks += HtmlBlock.Paragraph(buildAnnotatedString {
                         appendLink(
@@ -81,7 +81,7 @@ private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Col
                             linkColor = linkColor,
                             decoration = TextDecoration.Underline,
                         ) {
-                            append("Open embedded content")
+                            append(if ("youtube.com/watch" in src) "Open YouTube video" else "Open embedded content")
                         }
                     })
                 }
@@ -144,7 +144,7 @@ private fun AnnotatedString.Builder.appendInline(node: Node, linkColor: Color) {
         is Element -> when (node.tagName()) {
             "br" -> append('\n')
             "a" -> {
-                val href = MrUrls.absolute(node.attr("href"))
+                val href = MrUrls.browsableUrl(node.attr("href"))
                 if (href.isBlank()) {
                     node.childNodes().forEach { appendInline(it, linkColor) }
                 } else {

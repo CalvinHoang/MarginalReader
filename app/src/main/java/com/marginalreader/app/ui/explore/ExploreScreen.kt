@@ -81,6 +81,7 @@ fun ExploreScreen(
     onOpenCategory: (label: String, slug: String) -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val categories by viewModel.categoryState.collectAsStateWithLifecycle()
@@ -102,7 +103,7 @@ fun ExploreScreen(
             MrTopRibbon(
                 containerColor = MrGreen,
                 contentColor = MrInk,
-                actions = { ThemeMenu(onOpenSaved = onOpenSaved) },
+                actions = { ThemeMenu(onOpenSaved = onOpenSaved, onOpenAbout = onOpenAbout) },
             ) {
                 Text(
                     "Explore",

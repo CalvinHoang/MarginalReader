@@ -31,4 +31,22 @@ class MrUrlsTest {
         val searchFeed = MrUrls.searchFeed("ai")
         assertEquals("$searchFeed&paged=2", MrUrls.paged(searchFeed, 2))
     }
+
+    @Test
+    fun `youtube embeds open as watch urls`() {
+        assertEquals(
+            "https://www.youtube.com/watch?v=abc123",
+            MrUrls.browsableUrl("https://www.youtube.com/embed/abc123?feature=oembed"),
+        )
+        assertEquals(
+            "https://www.youtube.com/watch?v=xyz789",
+            MrUrls.browsableUrl("https://youtu.be/xyz789?t=30"),
+        )
+    }
+
+    @Test
+    fun `detects marginal revolution search urls`() {
+        assertEquals(true, MrUrls.isSearchUrl("https://marginalrevolution.com/?s=marc+conversation"))
+        assertEquals(false, MrUrls.isSearchUrl("https://marginalrevolution.com/marginalrevolution/test"))
+    }
 }

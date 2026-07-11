@@ -13,6 +13,7 @@ object MrUrls {
     fun categoryFeed(slug: String) = "$BASE/marginalrevolution/category/${slugify(slug)}/feed"
     fun authorFeed(slug: String) = "$BASE/marginalrevolution/author/${slugify(slug)}/feed"
     fun searchFeed(query: String) = "$BASE/?s=${URLEncoder.encode(query.trim(), "UTF-8")}&feed=rss2"
+    fun searchTitle(query: String) = "\"${query.trim()}\""
 
     /** Where "comment on the site" should land: the post's comment form anchor. */
     fun respondUrl(postLink: String) = "$postLink#respond"
@@ -37,5 +38,30 @@ object MrUrls {
         else -> url
     }
 
+    /** Converts embeds and short links to URLs Android can hand to the YouTube app/browser. */
+    fun browsableUrl(url: String): String {
+        val absoluteUrl = absolute(url)
+        youtubeVideoId(absoluteUrl)?.let { id ->
+            return "https://www.youtube.com/watch?v=$id"
+        }
+        return absoluteUrl
+    }
+
+    fun isSearchUrl(url: String): Boolean {
+        val normalized = absolute(url)
+        return normalized.startsWith(BASE) && Regex("[?&]s=").containsMatchIn(normalized)
+    }
+
     private fun slugify(raw: String) = raw.trim().lowercase().replace(Regex("\\s+"), "-")
+
+    private fun youtubeVideoId(url: String): String? {
+        val patterns = listOf(
+            Regex("^https?://(?:www\\.)?youtube(?:-nocookie)?\\.com/embed/([^/?#&]+)", RegexOption.IGNORE_CASE),
+            Regex("^https?://(?:www\\.)?youtube\\.com/shorts/([^/?#&]+)", RegexOption.IGNORE_CASE),
+            Regex("^https?://(?:www\\.)?youtu\\.be/([^/?#&]+)", RegexOption.IGNORE_CASE),
+        )
+        return patterns.firstNotNullOfOrNull { pattern ->
+            pattern.find(url)?.groupValues?.getOrNull(1)
+        }
+    }
 }

@@ -100,7 +100,7 @@ private fun RenderBlock(block: HtmlBlock, bodyStyle: TextStyle) {
         is HtmlBlock.ListBlock -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             block.items.forEachIndexed { index, item ->
                 Row {
-                    androidx.compose.material3.Text(
+                    Text(
                         text = if (block.ordered) "${index + 1}." else "•",
                         style = bodyStyle,
                         modifier = Modifier.padding(end = 10.dp),

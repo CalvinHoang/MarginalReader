@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.marginalreader.app.ui.components.ThemeMenu
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.RobotoFlex
 
@@ -29,6 +30,7 @@ import com.marginalreader.app.ui.theme.RobotoFlex
 fun PostListScreen(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: PostListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
@@ -41,6 +43,7 @@ fun PostListScreen(
                     containerColor = MrGreen,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White,
                 ),
                 title = {
                     Text(
@@ -57,6 +60,7 @@ fun PostListScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                actions = { ThemeMenu(tint = Color.White, onOpenAbout = onOpenAbout) },
             )
         },
     ) { innerPadding ->
