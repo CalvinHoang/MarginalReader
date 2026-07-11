@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -171,7 +172,8 @@ private fun PostDetailPage(
             return@Scaffold
         }
 
-        val conversationSearchQuery = currentPost.conversationSearchQuery()
+        // Parses the full post HTML; too costly to redo on every recomposition.
+        val conversationSearchQuery = remember(currentPost) { currentPost.conversationSearchQuery() }
         SelectionClearProvider(clearKey = link) {
             LazyColumn(
                 modifier = Modifier.padding(innerPadding).fillMaxSize(),

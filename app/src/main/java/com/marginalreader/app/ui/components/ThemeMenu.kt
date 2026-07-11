@@ -1,6 +1,9 @@
 package com.marginalreader.app.ui.components
 
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,14 +36,18 @@ import com.marginalreader.app.data.repository.SavedRepository
 import com.marginalreader.app.domain.model.SavedItem
 import com.marginalreader.app.ui.theme.ThemeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 import javax.inject.Inject
 
 private const val MR_URL = "https://marginalrevolution.com"
@@ -106,12 +114,18 @@ fun ThemeMenu(
                 enabled = currentItems.isNotEmpty(),
                 onClick = {
                     expanded = false
-                    val exportIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/json"
-                        putExtra(Intent.EXTRA_SUBJECT, "Marginal Reader saved items")
-                        putExtra(Intent.EXTRA_TEXT, exportViewModel.exportJson(currentItems))
+                    // Shared as a file stream: the full export (post HTML included) can
+                    // exceed the binder transaction limit if passed inline as EXTRA_TEXT.
+                    exportViewModel.exportToFile(context, currentItems) { uri ->
+                        val exportIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_SUBJECT, "Marginal Reader saved items")
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            clipData = ClipData.newRawUri(null, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(exportIntent, "Export saved items"))
                     }
-                    context.startActivity(Intent.createChooser(exportIntent, "Export saved items"))
                 },
                 leadingIcon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
             )
@@ -152,6 +166,19 @@ class SavedExportViewModel @Inject constructor(
 
     val savedItems: StateFlow<List<SavedItem>?> = savedRepository.observeSavedItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun exportToFile(context: Context, items: List<SavedItem>, onReady: (Uri) -> Unit) {
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            val uri = withContext(Dispatchers.IO) {
+                val dir = File(appContext.cacheDir, "exports").apply { mkdirs() }
+                val file = File(dir, "marginal-reader-saved.json")
+                file.writeText(exportJson(items))
+                FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
+            }
+            onReady(uri)
+        }
+    }
 
     fun exportJson(items: List<SavedItem>): String {
         val payload = buildJsonObject {
