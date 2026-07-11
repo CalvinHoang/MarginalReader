@@ -36,8 +36,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -64,11 +62,14 @@ import com.marginalreader.app.domain.model.toCommentDisplayString
 import com.marginalreader.app.ui.components.EmptyState
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
+import com.marginalreader.app.ui.components.RefreshableBox
 import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.MrTopRibbon
 import com.marginalreader.app.ui.feed.PostRow
 import com.marginalreader.app.ui.postlist.PostList
 import com.marginalreader.app.ui.postlist.PostPaginator
 import com.marginalreader.app.ui.theme.MrGreen
+import com.marginalreader.app.ui.theme.MrInk
 import com.marginalreader.app.ui.theme.RobotoFlex
 import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
@@ -83,31 +84,25 @@ fun ExploreScreen(
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val categories by viewModel.categoryState.collectAsStateWithLifecycle()
-    val tabs = listOf("Top Posts", "Random", "Top Comments")
+    val tabs = listOf("Top Posts", "Random", "Random Comments")
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
-            Column {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MrGreen,
-                        titleContentColor = Color.Black,
-                        actionIconContentColor = Color.Black,
-                    ),
-                    title = {
-                        Text(
-                            "Explore",
-                            fontFamily = RobotoFlex,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 20.sp,
-                        )
-                    },
-                    actions = { ThemeMenu(onOpenSaved = onOpenSaved) },
+            MrTopRibbon(
+                containerColor = MrGreen,
+                contentColor = MrInk,
+                actions = { ThemeMenu(onOpenSaved = onOpenSaved) },
+            ) {
+                Text(
+                    "Explore",
+                    fontFamily = RobotoFlex,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.weight(1f),
                 )
-                HorizontalDivider(thickness = 12.dp, color = Color.Black)
             }
         },
     ) { innerPadding ->
@@ -219,39 +214,44 @@ private fun RandomPostsPage(
 
     LoadMoreEffect(listState, archive, viewModel.archive::loadNext)
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
+    RefreshableBox(
+        isRefreshing = archive.isRefreshing,
+        onRefresh = viewModel.archive::refresh,
     ) {
-        when {
-            archive.isLoadingInitial -> item(key = "archive-loading") {
-                Box(
-                    Modifier.fillMaxWidth().height(220.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            when {
+                archive.isLoadingInitial -> item(key = "archive-loading") {
+                    Box(
+                        Modifier.fillMaxWidth().height(220.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
-            archive.initialError != null -> item(key = "archive-error") {
-                ErrorState(
-                    message = archive.initialError.orEmpty(),
-                    modifier = Modifier.fillParentMaxHeight(),
-                    onRetry = viewModel.archive::loadNext,
-                )
-            }
-            else -> {
-                items(archive.posts, key = { it.link }) { post ->
-                    PostRow(
-                        post = post,
-                        onClick = {
-                            viewModel.rememberArchiveDeck()
-                            onOpenPost(post.link)
-                        },
+                archive.initialError != null -> item(key = "archive-error") {
+                    ErrorState(
+                        message = archive.initialError.orEmpty(),
+                        modifier = Modifier.fillParentMaxHeight(),
+                        onRetry = viewModel.archive::refresh,
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
-                item(key = "archive-footer") {
-                    ArchiveFooter(archive, viewModel.archive::loadNext)
+                else -> {
+                    items(archive.posts, key = { it.link }) { post ->
+                        PostRow(
+                            post = post,
+                            onClick = {
+                                viewModel.rememberArchiveDeck()
+                                onOpenPost(post.link)
+                            },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    item(key = "archive-footer") {
+                        ArchiveFooter(archive, viewModel.archive::loadNext)
+                    }
                 }
             }
         }
@@ -267,37 +267,28 @@ private fun TopCommentsPage(
     when {
         state.isLoadingInitial -> LoadingState()
         state.initialError != null -> ErrorState(state.initialError.orEmpty(), onRetry = viewModel.topComments::refresh)
-        state.comments.isEmpty() -> EmptyState("No top comments found yet.")
+        state.comments.isEmpty() -> EmptyState("No random comments found yet.")
         else -> {
             val listState = rememberLazyListState()
             LoadMoreEffect(listState, state, viewModel.topComments::loadNext)
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                item(key = "top-comments-intro") {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text(
-                            "Top comments",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
+            RefreshableBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel.topComments::refresh,
+            ) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    items(state.comments, key = { "${it.post.link}#${it.comment.id}" }) { item ->
+                        FeaturedCommentRow(
+                            item = item,
+                            onClick = {
+                                viewModel.rememberTopCommentsDeck()
+                                onOpenPost(item.post.link)
+                            },
                         )
-                        Text(
-                            "Highly voted comments sampled from discussion-heavy MR posts.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                }
-                items(state.comments, key = { "${it.post.link}#${it.comment.id}" }) { item ->
-                    FeaturedCommentRow(
-                        item = item,
-                        onClick = {
-                            viewModel.rememberTopCommentsDeck()
-                            onOpenPost(item.post.link)
-                        },
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-                item(key = "top-comments-footer") {
-                    TopCommentsFooter(state, viewModel.topComments::loadNext)
+                    item(key = "top-comments-footer") {
+                        TopCommentsFooter(state, viewModel.topComments::loadNext)
+                    }
                 }
             }
         }
@@ -422,7 +413,7 @@ private fun TopCommentsFooter(
             TextButton(onClick = onLoadMore) { Text("Retry") }
         }
         state.endReached -> Text(
-            "End of sampled comments",
+            "End of random comments",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -444,7 +435,13 @@ private fun LoadMoreEffect(
         }
     }
     LaunchedEffect(nearBottom, state.posts.size, state.endReached, state.loadMoreError) {
-        if (nearBottom && !state.endReached && state.loadMoreError == null && !state.isLoadingMore) {
+        if (
+            nearBottom &&
+            !state.endReached &&
+            state.loadMoreError == null &&
+            !state.isLoadingMore &&
+            !state.isRefreshing
+        ) {
             onLoadMore()
         }
     }
@@ -464,7 +461,13 @@ private fun LoadMoreEffect(
         }
     }
     LaunchedEffect(nearBottom, state.comments.size, state.endReached, state.loadMoreError) {
-        if (nearBottom && !state.endReached && state.loadMoreError == null && !state.isLoadingMore) {
+        if (
+            nearBottom &&
+            !state.endReached &&
+            state.loadMoreError == null &&
+            !state.isLoadingMore &&
+            !state.isRefreshing
+        ) {
             onLoadMore()
         }
     }

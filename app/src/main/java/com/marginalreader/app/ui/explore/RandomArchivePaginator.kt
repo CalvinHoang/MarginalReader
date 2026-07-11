@@ -54,14 +54,32 @@ class RandomArchivePaginator(
         loadNext()
     }
 
+    fun refresh() {
+        job?.cancel()
+        shuffledPages = emptyList()
+        pageIndex = 0
+        _state.update {
+            it.copy(
+                isLoadingInitial = it.posts.isEmpty(),
+                isRefreshing = it.posts.isNotEmpty(),
+                isLoadingMore = false,
+                endReached = false,
+                initialError = null,
+                loadMoreError = null,
+            )
+        }
+        loadNext()
+    }
+
     fun loadNext() {
         if (job?.isActive == true || _state.value.endReached) return
         val initial = _state.value.posts.isEmpty()
+        val refreshing = _state.value.isRefreshing
         job = scope.launch {
             _state.update {
                 it.copy(
                     isLoadingInitial = initial,
-                    isLoadingMore = !initial,
+                    isLoadingMore = !initial && !refreshing,
                     initialError = null,
                     loadMoreError = null,
                 )
@@ -86,6 +104,7 @@ class RandomArchivePaginator(
                 _state.update {
                     it.copy(
                         isLoadingInitial = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         initialError = if (it.posts.isEmpty()) {
                             e.message ?: "Couldn't explore the archive"
@@ -104,8 +123,12 @@ class RandomArchivePaginator(
     }
 
     private suspend fun appendNextUniquePage() {
-        val existing = _state.value.posts
-            .mapTo(mutableSetOf()) { MrUrls.canonical(it.link) }
+        val replacingContent = _state.value.isRefreshing
+        val existing = if (replacingContent) {
+            mutableSetOf()
+        } else {
+            _state.value.posts.mapTo(mutableSetOf()) { MrUrls.canonical(it.link) }
+        }
 
         while (pageIndex < shuffledPages.size) {
             val page = shuffledPages[pageIndex]
@@ -127,8 +150,9 @@ class RandomArchivePaginator(
 
             _state.update {
                 it.copy(
-                    posts = it.posts + unique,
+                    posts = if (replacingContent) unique else it.posts + unique,
                     isLoadingInitial = false,
+                    isRefreshing = false,
                     isLoadingMore = false,
                     endReached = pageIndex >= shuffledPages.size,
                     initialError = null,
@@ -141,6 +165,7 @@ class RandomArchivePaginator(
         _state.update {
             it.copy(
                 isLoadingInitial = false,
+                isRefreshing = false,
                 isLoadingMore = false,
                 endReached = true,
                 initialError = null,

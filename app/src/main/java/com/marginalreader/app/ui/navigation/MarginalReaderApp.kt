@@ -121,6 +121,7 @@ fun MarginalReaderApp() {
             ConversationDetailScreen(
                 url = Uri.decode(entry.arguments?.getString("url").orEmpty()),
                 onBack = { navController.popBackStack() },
+                onOpenMrPost = { link -> navController.navigate(Routes.post(link)) },
             )
         }
     }

@@ -40,6 +40,11 @@ class ConversationParser @Inject constructor() {
             .firstOrNull()
             ?.let { it.absUrl("href").ifBlank { it.absUrl("src") } }
             ?.takeIf { it.isNotBlank() }
+        val mrPostUrl = body.select("a[href*=${MrUrls.BASE.removePrefix("https://")}]")
+            .asSequence()
+            .mapNotNull { it.absUrl("href").ifBlank { null } }
+            .map { MrUrls.canonical(MrUrls.absolute(it)) }
+            .firstOrNull { it.startsWith(MrUrls.BASE) }
 
         return ConversationEpisode(
             url = CwtUrls.absolute(url),
@@ -50,6 +55,7 @@ class ConversationParser @Inject constructor() {
             description = firstLongParagraph(body),
             transcriptHtml = transcriptHtml(body),
             youtubeUrl = youtube,
+            mrPostUrl = mrPostUrl,
         )
     }
 

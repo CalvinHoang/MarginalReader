@@ -48,6 +48,8 @@ class PostDetailViewModel @Inject constructor(
 
     private val _post = MutableStateFlow<Post?>(null)
     val post: StateFlow<Post?> = _post.asStateFlow()
+    private val _isLoadingPost = MutableStateFlow(false)
+    val isLoadingPost: StateFlow<Boolean> = _isLoadingPost.asStateFlow()
 
     val isSaved: StateFlow<Boolean> = _link.filterNotNull()
         .flatMapLatest { savedRepository.observeIsSaved(it) }
@@ -72,8 +74,13 @@ class PostDetailViewModel @Inject constructor(
     fun bind(link: String) {
         if (_link.value == link) return
         _link.value = link
+        _post.value = null
+        _isLoadingPost.value = true
         viewModelScope.launch {
-            _post.value = feedRepository.cachedPost(link) ?: savedRepository.getSavedPost(link)
+            _post.value = feedRepository.cachedPost(link)
+                ?: savedRepository.getSavedPost(link)
+                ?: runCatching { feedRepository.fetchPost(link) }.getOrNull()
+            _isLoadingPost.value = false
         }
         loadComments()
     }

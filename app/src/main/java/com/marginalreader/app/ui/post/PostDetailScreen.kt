@@ -89,6 +89,7 @@ private fun PostDetailPage(
     LaunchedEffect(link) { viewModel.bind(link) }
 
     val post by viewModel.post.collectAsStateWithLifecycle()
+    val isLoadingPost by viewModel.isLoadingPost.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val commentsState by viewModel.commentsState.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
@@ -125,10 +126,16 @@ private fun PostDetailPage(
     ) { innerPadding ->
         val currentPost = post
         if (currentPost == null) {
-            ErrorState(
-                message = "This post isn't available right now. Open it from the feed or your saved posts.",
-                modifier = Modifier.padding(innerPadding),
-            )
+            if (isLoadingPost) {
+                Box(Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                ErrorState(
+                    message = "This post isn't available right now. Open it from the feed or your saved posts.",
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
             return@Scaffold
         }
 

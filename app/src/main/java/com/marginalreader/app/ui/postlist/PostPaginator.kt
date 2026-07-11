@@ -24,6 +24,7 @@ class PostPaginator(
     data class State(
         val posts: List<Post> = emptyList(),
         val isLoadingInitial: Boolean = true,
+        val isRefreshing: Boolean = false,
         val isLoadingMore: Boolean = false,
         val endReached: Boolean = false,
         /** Failure before any posts arrived — render full-screen with retry. */
@@ -45,7 +46,16 @@ class PostPaginator(
     fun refresh() {
         job?.cancel()
         nextPage = 1
-        _state.value = State()
+        _state.update {
+            it.copy(
+                isLoadingInitial = it.posts.isEmpty(),
+                isRefreshing = it.posts.isNotEmpty(),
+                isLoadingMore = false,
+                endReached = false,
+                initialError = null,
+                loadMoreError = null,
+            )
+        }
         loadNext()
     }
 
@@ -56,7 +66,7 @@ class PostPaginator(
         job = scope.launch {
             _state.update {
                 it.copy(
-                    isLoadingInitial = page == 1,
+                    isLoadingInitial = page == 1 && it.posts.isEmpty(),
                     isLoadingMore = page > 1,
                     initialError = null,
                     loadMoreError = null,
@@ -66,14 +76,19 @@ class PostPaginator(
                 val newPosts = feedRepository.fetchFeed(feedUrl, page)
                 nextPage = page + 1
                 _state.update {
-                    val merged = (it.posts + newPosts).distinctBy { post -> post.link }
+                    val merged = if (page == 1) {
+                        newPosts.distinctBy { post -> post.link }
+                    } else {
+                        (it.posts + newPosts).distinctBy { post -> post.link }
+                    }
                     it.copy(
                         posts = merged,
                         isLoadingInitial = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         // A fully-duplicate page (some WP configs repeat the last page
                         // instead of 404ing) also means there's nothing further.
-                        endReached = newPosts.isEmpty() || merged.size == it.posts.size,
+                        endReached = newPosts.isEmpty() || (page > 1 && merged.size == it.posts.size),
                         initialError = null,
                         loadMoreError = null,
                     )
@@ -87,6 +102,7 @@ class PostPaginator(
                 _state.update {
                     it.copy(
                         isLoadingInitial = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         endReached = it.endReached || pastLastPage,
                         initialError = if (page == 1) e.message ?: "Couldn't load posts" else it.initialError,

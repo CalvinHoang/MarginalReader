@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.marginalreader.app.ui.components.EmptyState
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
+import com.marginalreader.app.ui.components.RefreshableBox
 import com.marginalreader.app.ui.feed.PostRow
 
 /**
@@ -47,13 +48,19 @@ fun PostList(
         else -> {
             val listState = rememberLazyListState()
             LoadMoreEffect(listState, state, onLoadMore)
-            LazyColumn(state = listState, modifier = modifier.fillMaxSize()) {
-                items(state.posts, key = { it.link }) { post ->
-                    PostRow(post = post, onClick = { onOpenPost(post.link) })
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-                item(key = "footer") {
-                    ListFooter(state, onLoadMore)
+            RefreshableBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = onRetryInitial,
+                modifier = modifier,
+            ) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    items(state.posts, key = { it.link }) { post ->
+                        PostRow(post = post, onClick = { onOpenPost(post.link) })
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    item(key = "footer") {
+                        ListFooter(state, onLoadMore)
+                    }
                 }
             }
         }
@@ -74,7 +81,13 @@ private fun LoadMoreEffect(
         }
     }
     LaunchedEffect(nearBottom, state.posts.size, state.endReached, state.loadMoreError) {
-        if (nearBottom && !state.endReached && state.loadMoreError == null && !state.isLoadingMore) {
+        if (
+            nearBottom &&
+            !state.endReached &&
+            state.loadMoreError == null &&
+            !state.isLoadingMore &&
+            !state.isRefreshing
+        ) {
             onLoadMore()
         }
     }
