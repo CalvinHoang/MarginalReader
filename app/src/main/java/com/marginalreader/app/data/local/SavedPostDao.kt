@@ -12,6 +12,18 @@ interface SavedPostDao {
     @Query("SELECT * FROM saved_items ORDER BY savedAtEpochMs DESC")
     fun observeAll(): Flow<List<SavedItemEntity>>
 
+    @Query("SELECT COUNT(*) FROM saved_items")
+    fun observeCount(): Flow<Int>
+
+    @Query(
+        """
+        SELECT * FROM saved_items
+        ORDER BY savedAtEpochMs DESC, id ASC
+        LIMIT :limit OFFSET :offset
+        """,
+    )
+    suspend fun getPage(limit: Int, offset: Int): List<SavedItemEntity>
+
     @Query("SELECT * FROM saved_items WHERE id = :id")
     suspend fun get(id: String): SavedItemEntity?
 

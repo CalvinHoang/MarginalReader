@@ -70,7 +70,7 @@ fun SettingsScreen(
     val notifyPosts by viewModel.notifyMrPosts.collectAsStateWithLifecycle()
     val notifyEpisodes by viewModel.notifyCwtEpisodes.collectAsStateWithLifecycle()
     val intervalHours by viewModel.checkIntervalHours.collectAsStateWithLifecycle()
-    val savedItems by viewModel.savedItems.collectAsStateWithLifecycle()
+    val savedItemCount by viewModel.savedItemCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var showIntervalDialog by remember { mutableStateOf(false) }
@@ -197,15 +197,14 @@ fun SettingsScreen(
             SettingRow(
                 icon = Icons.Filled.FileDownload,
                 title = "Export saved items",
-                subtitle = when (val count = savedItems?.size) {
+                subtitle = when (val count = savedItemCount) {
                     null -> "Loading…"
                     0 -> "Nothing saved yet"
                     else -> "$count saved item${if (count == 1) "" else "s"} as JSON"
                 },
-                enabled = !savedItems.isNullOrEmpty(),
+                enabled = (savedItemCount ?: 0) > 0,
                 onClick = {
-                    val items = savedItems.orEmpty()
-                    viewModel.exportToFile(context, items) { uri ->
+                    viewModel.exportToFile(context) { uri ->
                         val exportIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "application/json"
                             putExtra(Intent.EXTRA_SUBJECT, "Marginal Reader saved items")

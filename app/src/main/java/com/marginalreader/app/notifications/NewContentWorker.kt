@@ -39,16 +39,15 @@ class NewContentWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        if (!canNotify()) return Result.success()
+        val (enabled, check) = when (inputData.getString(KEY_SOURCE)) {
+            SOURCE_POSTS -> notificationPreferences.notifyMrPosts.value to ::checkPosts
+            SOURCE_EPISODES -> notificationPreferences.notifyCwtEpisodes.value to ::checkEpisodes
+            else -> return Result.failure()
+        }
+        if (!enabled || !canNotify()) return Result.success()
 
-        var failed = false
-        if (notificationPreferences.notifyMrPosts.value) {
-            runCatching { checkPosts() }.onFailure { failed = true }
-        }
-        if (notificationPreferences.notifyCwtEpisodes.value) {
-            runCatching { checkEpisodes() }.onFailure { failed = true }
-        }
-        return if (failed) Result.retry() else Result.success()
+        return runCatching { check() }
+            .fold(onSuccess = { Result.success() }, onFailure = { Result.retry() })
     }
 
     private suspend fun checkPosts() {
@@ -138,9 +137,13 @@ class NewContentWorker @AssistedInject constructor(
         return granted && NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
     }
 
-    private companion object {
-        const val CHANNEL_POSTS = "new_posts"
-        const val CHANNEL_EPISODES = "new_episodes"
-        const val MAX_NOTIFICATIONS = 5
+    companion object {
+        const val KEY_SOURCE = "notification_source"
+        const val SOURCE_POSTS = "posts"
+        const val SOURCE_EPISODES = "episodes"
+
+        private const val CHANNEL_POSTS = "new_posts"
+        private const val CHANNEL_EPISODES = "new_episodes"
+        private const val MAX_NOTIFICATIONS = 5
     }
 }

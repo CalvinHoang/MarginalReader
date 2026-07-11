@@ -20,6 +20,11 @@ class SavedRepository @Inject constructor(
     fun observeSavedItems(): Flow<List<SavedItem>> =
         savedPostDao.observeAll().map { entities -> entities.map { it.toDomain() } }
 
+    fun observeSavedItemCount(): Flow<Int> = savedPostDao.observeCount()
+
+    suspend fun getSavedItemsPage(limit: Int, offset: Int): List<SavedItem> =
+        savedPostDao.getPage(limit, offset).map { it.toDomain() }
+
     fun observeSavedPosts(): Flow<List<Post>> =
         savedPostDao.observeAll().map { entities -> entities.mapNotNull { it.toDomain().post } }
 
