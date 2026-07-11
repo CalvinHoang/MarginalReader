@@ -4,6 +4,8 @@ import com.marginalreader.app.data.remote.MrClient
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.data.remote.RssParser
 import com.marginalreader.app.domain.model.Post
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -20,7 +22,9 @@ class FeedRepository @Inject constructor(
     private val postCache = ConcurrentHashMap<String, Post>()
 
     suspend fun fetchFeed(feedUrl: String, page: Int = 1): List<Post> {
-        val posts = parser.parse(client.fetchString(MrUrls.paged(feedUrl, page)))
+        val xml = client.fetchString(MrUrls.paged(feedUrl, page))
+        // Parsing a full feed page is heavy; keep it off the caller's (main) thread.
+        val posts = withContext(Dispatchers.Default) { parser.parse(xml) }
         posts.forEach { postCache[it.link] = it }
         return posts
     }
@@ -33,7 +37,8 @@ class FeedRepository @Inject constructor(
     suspend fun fetchPost(link: String): Post {
         val canonical = MrUrls.canonical(link)
         postCache[canonical]?.let { return it }
-        return parsePostPage(canonical, client.fetchString(canonical)).also {
+        val html = client.fetchString(canonical)
+        return withContext(Dispatchers.Default) { parsePostPage(canonical, html) }.also {
             postCache[it.link] = it
         }
     }
