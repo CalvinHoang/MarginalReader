@@ -6,7 +6,7 @@
 
 </div>
 
-[Marginal Revolution](https://marginalrevolution.com) is the economics blog written daily by Tyler Cowen and Alex Tabarrok since 2003, and [Conversations with Tyler](https://conversationswithtyler.com) is Tyler Cowen's long-form interview series, published on a separate website. Marginal Reader is an unofficial Android app that brings both into one native reading experience and adds what the websites lack: the blog only sorts by latest, so the app adds saving, search, categories, and archive discovery to make twenty-plus years of writing actually readable on a phone.
+[Marginal Revolution](https://marginalrevolution.com) is the blog written daily by economists Tyler Cowen and Alex Tabarrok since 2003, and [Conversations with Tyler](https://conversationswithtyler.com) is Tyler Cowen's long-form interview series. Marginal Reader is an unofficial Android app that brings both into one native reading experience and adds additional quality-of-life features.
 
 ## Screenshots
 
@@ -22,19 +22,18 @@
 
 ## Features
 
-- **Clean native reading** — posts render as native text with the blog's typography, not a web view, with selectable and copyable text throughout.
-- **Threaded comments** — full comment threads with vote counts and sorting by Top, Newest, or Oldest; MR's comment sections are often as good as the posts.
-- **Save anything** — bookmark posts, individual comments, and conversation episodes for offline reading, all collected in one Saved screen.
-- **Explore the archive** — search the full blog, browse by category, and surface high-discussion posts from the last twenty years instead of only what's new.
-- **Conversations with Tyler built in** — the podcast's episodes get their own tab with its own branding, so both sites live in one app.
-- **Swipe between posts** — opening a post from any list lets you swipe through that list like a deck.
-- **Export your saved items** — one tap produces a JSON file of everything you've saved, shared through the Android share sheet.
-- **Dark mode** — light, dark, or follow-system.
-- **No account, no ads, no tracking** — everything is stored locally on the device.
+- **Clean native reading** — posts render as native text with the blog's typography, with selectable and copyable text throughout.
+- **Threaded comments** — full comment threads with vote counts and sorting by Top, Newest, or Oldest.
+- **Save anything** — bookmark posts, individual comments, and conversation episodes for offline reading.
+- **Explore the archive** — search the full blog, browse by category, and surface high-discussion posts from the last twenty years.
+- **Conversations with Tyler built in** — the podcast's episodes get their own tab.
+- **Swipe between posts** — opening a post from any list lets you swipe through that list.
+- **Export your saved items** — export saved posts and comments.
+- **Dark mode** — light and dark mode.
 
 ## How it works
 
-The app reads the public Marginal Revolution RSS feeds and post pages and the public Conversations with Tyler episode listings. There is no account, no developer server, and no data collection; saved items live in a local database on your device.
+The app reads the public Marginal Revolution RSS feeds and post pages and the public Conversations with Tyler episode listings. Saved items live in a local database on your device.
 
 ## Disclaimer
 
