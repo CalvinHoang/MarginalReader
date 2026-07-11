@@ -46,7 +46,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.domain.model.Comment
@@ -54,6 +54,7 @@ import com.marginalreader.app.domain.model.toCommentDisplayString
 import com.marginalreader.app.domain.model.toDisplayString
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.HtmlContent
+import com.marginalreader.app.ui.components.SelectionClearProvider
 import com.marginalreader.app.ui.components.SelectableSurface
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.OpenSans
@@ -139,10 +140,11 @@ private fun PostDetailPage(
             return@Scaffold
         }
 
-        LazyColumn(
-            modifier = Modifier.padding(innerPadding).fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        SelectionClearProvider(clearKey = link) {
+            LazyColumn(
+                modifier = Modifier.padding(innerPadding).fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             item {
                 SelectableSurface {
                     Column(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) {
@@ -241,6 +243,7 @@ private fun PostDetailPage(
             }
         }
     }
+}
 }
 
 @Composable

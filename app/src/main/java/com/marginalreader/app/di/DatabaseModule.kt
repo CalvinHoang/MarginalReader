@@ -21,7 +21,7 @@ object DatabaseModule {
         Room.databaseBuilder(context, MrDatabase::class.java, "marginalreader.db")
             // Dev installs exist from v1 (which had a saved_views table); saved posts
             // are refetchable, so a destructive rebuild beats writing migrations now.
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides

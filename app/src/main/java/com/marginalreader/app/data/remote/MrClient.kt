@@ -22,7 +22,7 @@ class MrClient @Inject constructor(
             .build()
         okHttpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw HttpStatusException(response.code, url)
-            response.body?.string() ?: throw IOException("Empty body from $url")
+            response.body.string()
         }
     }
 

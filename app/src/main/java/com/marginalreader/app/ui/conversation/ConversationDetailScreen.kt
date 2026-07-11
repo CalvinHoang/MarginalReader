@@ -30,11 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.HtmlContent
 import com.marginalreader.app.ui.components.LoadingState
+import com.marginalreader.app.ui.components.SelectionClearProvider
 import com.marginalreader.app.ui.components.SelectableSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,11 +66,12 @@ fun ConversationDetailScreen(
             is ConversationDetailViewModel.State.Error -> ErrorState(current.message, Modifier.padding(innerPadding))
             is ConversationDetailViewModel.State.Ready -> {
                 val episode = current.episode
-                LazyColumn(
-                    modifier = Modifier
-                        .padding(innerPadding)
-                        .fillMaxSize(),
-                ) {
+                SelectionClearProvider(clearKey = url) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .fillMaxSize(),
+                    ) {
                     item {
                         SelectableSurface {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
@@ -147,6 +149,7 @@ fun ConversationDetailScreen(
                                 selectable = true,
                             )
                         }
+                    }
                     }
                 }
             }
