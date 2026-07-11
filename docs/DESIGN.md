@@ -11,8 +11,12 @@ Marginal Reader is a quality-of-life layer over Marginal Revolution, not a redes
 The app carries two brand systems, and every screen belongs to exactly one of them.
 
 1. **Marginal Revolution styling is the app default.** Any surface that is not specifically Conversations with Tyler content uses the MR palette. This includes the surfaces that have no website equivalent: Explore, Saved, the export flow, the overflow menu, and the About screen. These borrow the MR palette; there is no third "app identity."
-2. **Conversations with Tyler styling is scoped to CWT content screens only** — the Conversations tab and episode detail. These use the CWT header gradient and marks, not the MR green.
+2. **Conversations with Tyler styling is scoped to CWT content screens only** — the Conversations tab and episode detail. These use the CWT header gradient, not the MR green.
 3. **Provenance decides the theme for mixed content.** The Saved screen lists posts, comments, and conversation episodes together; it is an MR-styled screen, and non-post items carry a small type label ("Comment", "Conversation") instead of bringing their own theme.
+
+### Trademark boundary
+
+The app imitates the sites' styling but never reproduces their identifiers. Palettes, typography, gradients, and layout are styled after the sources; the "MARGINAL REVOLUTION" wordmark, its "small steps" slogan, and the Conversations with Tyler logo mark are not reproduced anywhere in the app. The feed masthead reads "MARGINAL READER" with the tagline "An unofficial Marginal Revolution reader," set in the same typographic treatment as the site's masthead. The site names appear as plain text only, which is nominative use. This boundary is what keeps the app publishable; a new feature that wants a source's actual logo or slogan should use the source's name in plain text instead.
 
 ## Marginal Revolution palette
 
@@ -44,7 +48,7 @@ Defined locally in `ui/conversation/CwtHeader.kt` and applied only there and in 
 
 Fonts are defined in `ui/theme/Fonts.kt` and follow the two source websites.
 
-- **RobotoFlex** — mastheads and screen titles (the "MARGINAL REVOLUTION" wordmark treatment).
+- **RobotoFlex** — mastheads and screen titles (the app's "MARGINAL READER" masthead, styled after the site's wordmark treatment).
 - **OpenSans** — post body text, comments, and general reading surfaces.
 - **Merriweather** — available for long-form serif rendering where the source site uses a serif.
 
