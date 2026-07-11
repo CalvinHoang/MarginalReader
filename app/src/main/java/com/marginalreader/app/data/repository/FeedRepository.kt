@@ -22,5 +22,8 @@ class FeedRepository @Inject constructor(
         return posts
     }
 
+    suspend fun pageExists(feedUrl: String, page: Int): Boolean =
+        client.pageExists(MrUrls.paged(feedUrl, page))
+
     fun cachedPost(link: String): Post? = postCache[link]
 }

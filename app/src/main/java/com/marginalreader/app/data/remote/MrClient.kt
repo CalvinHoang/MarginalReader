@@ -25,4 +25,32 @@ class MrClient @Inject constructor(
             response.body?.string() ?: throw IOException("Empty body from $url")
         }
     }
+
+    /** Lightweight existence check used to discover the final RSS archive page. */
+    suspend fun pageExists(url: String): Boolean = withContext(Dispatchers.IO) {
+        val head = Request.Builder().url(url).head().build()
+        okHttpClient.newCall(head).execute().use { response ->
+            when {
+                response.isSuccessful -> true
+                response.code == 404 -> false
+                response.code == 405 || response.code == 501 -> pageExistsWithGet(url)
+                else -> throw HttpStatusException(response.code, url)
+            }
+        }
+    }
+
+    private fun pageExistsWithGet(url: String): Boolean {
+        val request = Request.Builder()
+            .url(url)
+            .header("Range", "bytes=0-0")
+            .get()
+            .build()
+        okHttpClient.newCall(request).execute().use { response ->
+            return when {
+                response.isSuccessful -> true
+                response.code == 404 -> false
+                else -> throw HttpStatusException(response.code, url)
+            }
+        }
+    }
 }
