@@ -47,7 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -63,6 +62,7 @@ import com.marginalreader.app.ui.components.EmptyState
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
 import com.marginalreader.app.ui.components.RefreshableBox
+import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 import com.marginalreader.app.ui.components.ThemeMenu
 import com.marginalreader.app.ui.components.MrTopRibbon
 import com.marginalreader.app.ui.feed.PostRow
@@ -84,9 +84,17 @@ fun ExploreScreen(
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val categories by viewModel.categoryState.collectAsStateWithLifecycle()
-    val tabs = listOf("Top Posts", "Random", "Random Comments")
+    val topPostsListState = rememberLazyListState()
+    val randomListState = rememberLazyListState()
+    val commentsListState = rememberLazyListState()
+    val tabs = listOf("Top Posts", "Random", "Comment")
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
+    val tabActions = listOf(
+        rememberTopOrRefreshAction(topPostsListState, viewModel.topPosts::refresh),
+        rememberTopOrRefreshAction(randomListState, viewModel.archive::refresh),
+        rememberTopOrRefreshAction(commentsListState, viewModel.topComments::refresh),
+    )
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
@@ -119,26 +127,41 @@ fun ExploreScreen(
             TabRow(
                 selectedTabIndex = pagerState.currentPage,
                 containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = Color.Black,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 tabs.forEachIndexed { index, label ->
                     Tab(
                         selected = pagerState.currentPage == index,
-                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                        selectedContentColor = Color.Black,
-                        unselectedContentColor = Color.Black.copy(alpha = 0.62f),
+                        onClick = {
+                            if (pagerState.currentPage == index) {
+                                tabActions[index]()
+                            } else {
+                                scope.launch { pagerState.animateScrollToPage(index) }
+                            }
+                        },
+                        selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         text = { Text(label, maxLines = 1) },
                     )
                 }
             }
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
                 when (page) {
-                    0 -> TopPostsPage(viewModel = viewModel, onOpenPost = onOpenPost)
-                    1 -> RandomPostsPage(
+                    0 -> TopPostsPage(
                         viewModel = viewModel,
+                        listState = topPostsListState,
                         onOpenPost = onOpenPost,
                     )
-                    2 -> TopCommentsPage(viewModel = viewModel, onOpenPost = onOpenPost)
+                    1 -> RandomPostsPage(
+                        viewModel = viewModel,
+                        listState = randomListState,
+                        onOpenPost = onOpenPost,
+                    )
+                    2 -> TopCommentsPage(
+                        viewModel = viewModel,
+                        listState = commentsListState,
+                        onOpenPost = onOpenPost,
+                    )
                 }
             }
         }
@@ -148,11 +171,13 @@ fun ExploreScreen(
 @Composable
 private fun TopPostsPage(
     viewModel: ExploreViewModel,
+    listState: LazyListState,
     onOpenPost: (String) -> Unit,
 ) {
     val topPosts by viewModel.topPosts.state.collectAsStateWithLifecycle()
     PostList(
         state = topPosts,
+        listState = listState,
         onOpenPost = { link ->
             viewModel.rememberTopPostsDeck()
             onOpenPost(link)
@@ -207,10 +232,10 @@ private fun CategoryCard(
 @Composable
 private fun RandomPostsPage(
     viewModel: ExploreViewModel,
+    listState: LazyListState,
     onOpenPost: (String) -> Unit,
 ) {
     val archive by viewModel.archive.state.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
 
     LoadMoreEffect(listState, archive, viewModel.archive::loadNext)
 
@@ -261,6 +286,7 @@ private fun RandomPostsPage(
 @Composable
 private fun TopCommentsPage(
     viewModel: ExploreViewModel,
+    listState: LazyListState,
     onOpenPost: (String) -> Unit,
 ) {
     val state by viewModel.topComments.state.collectAsStateWithLifecycle()
@@ -269,7 +295,6 @@ private fun TopCommentsPage(
         state.initialError != null -> ErrorState(state.initialError.orEmpty(), onRetry = viewModel.topComments::refresh)
         state.comments.isEmpty() -> EmptyState("No random comments found yet.")
         else -> {
-            val listState = rememberLazyListState()
             LoadMoreEffect(listState, state, viewModel.topComments::loadNext)
             RefreshableBox(
                 isRefreshing = state.isRefreshing,

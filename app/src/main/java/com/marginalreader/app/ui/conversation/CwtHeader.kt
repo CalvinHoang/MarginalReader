@@ -2,6 +2,7 @@ package com.marginalreader.app.ui.conversation
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -36,6 +37,7 @@ private val CwtAccent = Color(0xFF26325E)
 fun CwtHeader(
     modifier: Modifier = Modifier,
     navigationIcon: @Composable RowScope.() -> Unit = {},
+    onTitleClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Box(
@@ -58,16 +60,34 @@ fun CwtHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 navigationIcon()
-                Text(
-                    "Conversations\nwith Tyler",
-                    fontFamily = RobotoFlex,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
-                    lineHeight = 17.sp,
-                    color = CwtInk,
-                    modifier = Modifier.weight(1f),
-                )
-                CwtMark(Modifier.size(40.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (onTitleClick != null) {
+                                Modifier.clickable(onClick = onTitleClick)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Conversations\nwith Tyler",
+                            fontFamily = RobotoFlex,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            lineHeight = 16.sp,
+                            color = CwtInk,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CwtMark(Modifier.size(34.dp))
+                    }
+                }
                 Spacer(Modifier.size(8.dp))
                 actions()
             }

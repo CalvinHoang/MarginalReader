@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +34,7 @@ import com.marginalreader.app.ui.feed.PostRow
 @Composable
 fun PostList(
     state: PostPaginator.State,
+    listState: LazyListState,
     onOpenPost: (String) -> Unit,
     onLoadMore: () -> Unit,
     onRetryInitial: () -> Unit,
@@ -46,7 +46,6 @@ fun PostList(
         state.initialError != null -> ErrorState(state.initialError, modifier, onRetry = onRetryInitial)
         state.posts.isEmpty() -> EmptyState(emptyMessage, modifier)
         else -> {
-            val listState = rememberLazyListState()
             LoadMoreEffect(listState, state, onLoadMore)
             RefreshableBox(
                 isRefreshing = state.isRefreshing,

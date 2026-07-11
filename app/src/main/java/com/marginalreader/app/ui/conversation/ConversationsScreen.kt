@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayCircleOutline
@@ -35,6 +36,7 @@ import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
 import com.marginalreader.app.ui.components.RefreshableBox
 import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,10 +46,15 @@ fun ConversationsScreen(
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val onHeaderTap = rememberTopOrRefreshAction(listState, viewModel::refresh)
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
-            CwtHeader(actions = { ThemeMenu(tint = Color.White, onOpenSaved = onOpenSaved) })
+            CwtHeader(
+                onTitleClick = onHeaderTap,
+                actions = { ThemeMenu(tint = Color.White, onOpenSaved = onOpenSaved) },
+            )
         },
     ) { innerPadding ->
         when {
@@ -66,7 +73,7 @@ fun ConversationsScreen(
                 onRefresh = viewModel::refresh,
                 modifier = Modifier.padding(innerPadding),
             ) {
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(state.episodes, key = { it.url }) { episode ->
                         ConversationRow(episode = episode, onClick = { onOpenEpisode(episode.url) })
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

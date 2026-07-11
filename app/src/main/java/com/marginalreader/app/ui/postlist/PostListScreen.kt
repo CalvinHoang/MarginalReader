@@ -12,6 +12,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +32,7 @@ fun PostListScreen(
     viewModel: PostListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
 
     Scaffold(
         topBar = {
@@ -60,6 +62,7 @@ fun PostListScreen(
     ) { innerPadding ->
         PostList(
             state = state,
+            listState = listState,
             onOpenPost = { link ->
                 viewModel.rememberDeck()
                 onOpenPost(link)

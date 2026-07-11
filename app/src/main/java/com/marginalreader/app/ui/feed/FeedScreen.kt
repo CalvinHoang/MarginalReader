@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.toShortDisplayString
 import com.marginalreader.app.ui.components.MrHeader
 import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 import com.marginalreader.app.ui.postlist.PostList
 
 @Composable
@@ -35,15 +37,19 @@ fun FeedScreen(
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val onHeaderTap = rememberTopOrRefreshAction(listState, viewModel.paginator::refresh)
 
     Column(Modifier.fillMaxSize()) {
         MrHeader(
+            onTitleClick = onHeaderTap,
             actions = {
                 ThemeMenu(onOpenSaved = onOpenSaved)
             },
         )
         PostList(
             state = state,
+            listState = listState,
             onOpenPost = { link ->
                 viewModel.rememberDeck()
                 onOpenPost(link)

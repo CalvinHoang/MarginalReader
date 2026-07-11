@@ -1,7 +1,9 @@
 package com.marginalreader.app.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -28,6 +30,7 @@ import com.marginalreader.app.ui.theme.MrInk
 @Composable
 fun MrHeader(
     modifier: Modifier = Modifier,
+    onTitleClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     MrTopRibbon(
@@ -36,16 +39,25 @@ fun MrHeader(
         contentColor = MrInk,
         actions = actions,
     ) {
-        Image(
-            painter = painterResource(R.drawable.mr_logo),
-            contentDescription = "Marginal Revolution",
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.CenterStart,
-            colorFilter = ColorFilter.tint(MrInk),
-            modifier = Modifier
-                .weight(1f)
-                .height(32.dp),
-        )
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            Image(
+                painter = painterResource(R.drawable.mr_logo),
+                contentDescription = "Marginal Revolution",
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart,
+                colorFilter = ColorFilter.tint(MrInk),
+                modifier = Modifier
+                    .fillMaxWidth(0.42f)
+                    .height(26.dp)
+                    .then(
+                        if (onTitleClick != null) {
+                            Modifier.clickable(onClick = onTitleClick)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+        }
     }
 }
 

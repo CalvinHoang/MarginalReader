@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.ClickableText
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -59,7 +58,7 @@ fun HtmlContent(
         }
     }
     if (selectable) {
-        SelectionContainer(modifier = modifier) { content() }
+        SelectableSurface(modifier = modifier) { content() }
     } else {
         Box(modifier = modifier) { content() }
     }
