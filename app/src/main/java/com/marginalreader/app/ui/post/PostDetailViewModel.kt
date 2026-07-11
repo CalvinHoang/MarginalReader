@@ -55,6 +55,10 @@ class PostDetailViewModel @Inject constructor(
         .flatMapLatest { savedRepository.observeIsSaved(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    val savedCommentIds: StateFlow<Set<Long>> = _link.filterNotNull()
+        .flatMapLatest { savedRepository.observeSavedCommentIds(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     private val _sort = MutableStateFlow(CommentSort.TOP)
     val sort: StateFlow<CommentSort> = _sort.asStateFlow()
 
@@ -105,6 +109,12 @@ class PostDetailViewModel @Inject constructor(
     fun toggleSave() {
         viewModelScope.launch {
             _post.value?.let { savedRepository.toggleSaved(it) }
+        }
+    }
+
+    fun toggleSaveComment(comment: Comment) {
+        viewModelScope.launch {
+            _post.value?.let { savedRepository.toggleSavedComment(it, comment) }
         }
     }
 

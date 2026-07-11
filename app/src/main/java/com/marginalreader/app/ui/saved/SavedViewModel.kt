@@ -3,7 +3,7 @@ package com.marginalreader.app.ui.saved
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.marginalreader.app.data.repository.SavedRepository
-import com.marginalreader.app.domain.model.Post
+import com.marginalreader.app.domain.model.SavedItem
 import com.marginalreader.app.ui.post.PostDeckHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,15 +18,15 @@ class SavedViewModel @Inject constructor(
     private val deckHolder: PostDeckHolder,
 ) : ViewModel() {
 
-    val posts: StateFlow<List<Post>?> = savedRepository.observeSavedPosts()
+    val items: StateFlow<List<SavedItem>?> = savedRepository.observeSavedItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun unsave(link: String) {
-        viewModelScope.launch { savedRepository.unsave(link) }
+    fun unsave(id: String) {
+        viewModelScope.launch { savedRepository.unsave(id) }
     }
 
-    /** Record the current saved order so the detail screen can swipe through it. */
+    /** Record the current saved post order so the detail screen can swipe through it. */
     fun rememberDeck() {
-        deckHolder.links = posts.value.orEmpty().map { it.link }
+        deckHolder.links = items.value.orEmpty().mapNotNull { it.post?.link }
     }
 }

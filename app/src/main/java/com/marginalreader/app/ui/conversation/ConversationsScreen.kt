@@ -43,6 +43,7 @@ import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 fun ConversationsScreen(
     onOpenEpisode: (String) -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -53,7 +54,7 @@ fun ConversationsScreen(
         topBar = {
             CwtHeader(
                 onTitleClick = onHeaderTap,
-                actions = { ThemeMenu(tint = Color.White, onOpenSaved = onOpenSaved) },
+                actions = { ThemeMenu(tint = Color.White, onOpenSaved = onOpenSaved, onOpenAbout = onOpenAbout) },
             )
         },
     ) { innerPadding ->

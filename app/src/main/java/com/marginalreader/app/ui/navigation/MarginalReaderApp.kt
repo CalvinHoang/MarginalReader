@@ -37,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.marginalreader.app.data.remote.MrUrls
+import com.marginalreader.app.ui.about.AboutScreen
 import com.marginalreader.app.ui.conversation.ConversationDetailScreen
 import com.marginalreader.app.ui.conversation.ConversationsScreen
 import com.marginalreader.app.ui.explore.ExploreScreen
@@ -55,11 +56,15 @@ object Routes {
     const val POST = "post/{link}"
     const val CONVERSATION = "conversation/{url}"
     const val POSTS = "posts?feed={feed}&title={title}"
+    const val ABOUT = "about"
     fun post(link: String) = "post/${Uri.encode(link)}"
     fun conversation(url: String) = "conversation/${Uri.encode(url)}"
     fun posts(feedUrl: String, title: String) =
         "posts?feed=${Uri.encode(feedUrl)}&title=${Uri.encode(title)}"
 }
+
+private fun searchPostsRoute(query: String): String =
+    Routes.posts(MrUrls.searchFeed(query), MrUrls.searchTitle(query))
 
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
@@ -84,17 +89,20 @@ fun MarginalReaderApp() {
                 onOpenCategory = { label, slug ->
                     navController.navigate(Routes.posts(MrUrls.categoryFeed(slug), label))
                 },
-                onSearch = { query ->
-                    navController.navigate(Routes.posts(MrUrls.searchFeed(query), "“$query”"))
-                },
+                onSearch = { query -> navController.navigate(searchPostsRoute(query)) },
                 onOpenSaved = { navController.navigate(Routes.SAVED) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
         }
         composable(Routes.SAVED) {
             SavedScreen(
                 onBack = { navController.popBackStack() },
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
+        }
+        composable(Routes.ABOUT) {
+            AboutScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = Routes.POSTS,
@@ -106,13 +114,18 @@ fun MarginalReaderApp() {
             PostListScreen(
                 onBack = { navController.popBackStack() },
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
         }
         composable(
             route = Routes.POST,
             arguments = listOf(navArgument("link") { type = NavType.StringType }),
         ) {
-            PostDetailScreen(onBack = { navController.popBackStack() })
+            PostDetailScreen(
+                onBack = { navController.popBackStack() },
+                onSearchPosts = { query -> navController.navigate(searchPostsRoute(query)) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+            )
         }
         composable(
             route = Routes.CONVERSATION,
@@ -139,6 +152,7 @@ private fun HomeTabs(
     onOpenCategory: (label: String, slug: String) -> Unit,
     onSearch: (String) -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     val pagerState = rememberPagerState(pageCount = { bottomTabs.size })
     val scope = rememberCoroutineScope()
@@ -189,16 +203,19 @@ private fun HomeTabs(
                 Routes.FEED -> FeedScreen(
                     onOpenPost = onOpenPost,
                     onOpenSaved = onOpenSaved,
+                    onOpenAbout = onOpenAbout,
                 )
                 Routes.EXPLORE -> ExploreScreen(
                     onSearch = onSearch,
                     onOpenCategory = onOpenCategory,
                     onOpenPost = onOpenPost,
                     onOpenSaved = onOpenSaved,
+                    onOpenAbout = onOpenAbout,
                 )
                 Routes.CONVERSATIONS -> ConversationsScreen(
                     onOpenEpisode = onOpenConversation,
                     onOpenSaved = onOpenSaved,
+                    onOpenAbout = onOpenAbout,
                 )
             }
         }
