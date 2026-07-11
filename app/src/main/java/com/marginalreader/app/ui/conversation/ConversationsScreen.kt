@@ -35,7 +35,7 @@ import com.marginalreader.app.ui.components.EmptyState
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
 import com.marginalreader.app.ui.components.RefreshableBox
-import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.OverflowMenu
 import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,7 +43,7 @@ import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 fun ConversationsScreen(
     onOpenEpisode: (String) -> Unit,
     onOpenSaved: () -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -54,7 +54,13 @@ fun ConversationsScreen(
         topBar = {
             CwtHeader(
                 onTitleClick = onHeaderTap,
-                actions = { ThemeMenu(tint = Color.White, onOpenSaved = onOpenSaved, onOpenAbout = onOpenAbout) },
+                actions = {
+                    OverflowMenu(
+                        tint = Color.White,
+                        onOpenSaved = onOpenSaved,
+                        onOpenSettings = onOpenSettings,
+                    )
+                },
             )
         },
     ) { innerPadding ->

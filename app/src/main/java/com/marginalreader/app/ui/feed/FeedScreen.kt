@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.toShortDisplayString
 import com.marginalreader.app.ui.components.MrHeader
-import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.OverflowMenu
 import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 import com.marginalreader.app.ui.postlist.PostList
 
@@ -34,7 +34,7 @@ import com.marginalreader.app.ui.postlist.PostList
 fun FeedScreen(
     onOpenPost: (String) -> Unit,
     onOpenSaved: () -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
@@ -45,7 +45,10 @@ fun FeedScreen(
         MrHeader(
             onTitleClick = onHeaderTap,
             actions = {
-                ThemeMenu(onOpenSaved = onOpenSaved, onOpenAbout = onOpenAbout)
+                OverflowMenu(
+                    onOpenSaved = onOpenSaved,
+                    onOpenSettings = onOpenSettings,
+                )
             },
         )
         PostList(

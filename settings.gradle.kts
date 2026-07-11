@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MarginalReader"
 include(":app")
+include(":benchmark")

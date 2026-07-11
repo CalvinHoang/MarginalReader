@@ -43,3 +43,6 @@ app/release/
 # Gradle wrapper should be included
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
+
+# Kotlin build session data
+.kotlin/

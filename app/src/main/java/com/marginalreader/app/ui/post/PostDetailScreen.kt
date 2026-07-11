@@ -61,7 +61,7 @@ import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.HtmlContent
 import com.marginalreader.app.ui.components.SelectionClearProvider
 import com.marginalreader.app.ui.components.SelectableSurface
-import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.OverflowMenu
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.OpenSans
 
@@ -75,7 +75,7 @@ import com.marginalreader.app.ui.theme.OpenSans
 fun PostDetailScreen(
     onBack: () -> Unit,
     onSearchPosts: (String) -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: PostPagerViewModel = hiltViewModel(),
 ) {
     val links = viewModel.links
@@ -88,7 +88,7 @@ fun PostDetailScreen(
             link = links[page],
             onBack = onBack,
             onSearchPosts = onSearchPosts,
-            onOpenAbout = onOpenAbout,
+            onOpenSettings = onOpenSettings,
         )
     }
 }
@@ -99,7 +99,7 @@ private fun PostDetailPage(
     link: String,
     onBack: () -> Unit,
     onSearchPosts: (String) -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: PostDetailViewModel = hiltViewModel(key = link),
 ) {
     LaunchedEffect(link) { viewModel.bind(link) }
@@ -152,7 +152,10 @@ private fun PostDetailPage(
                     IconButton(onClick = { uriHandler.openUri(link) }) {
                         Icon(Icons.Filled.OpenInBrowser, contentDescription = "Open on the site")
                     }
-                    ThemeMenu(tint = Color.White, onOpenAbout = onOpenAbout)
+                    OverflowMenu(
+                        tint = Color.White,
+                        onOpenSettings = onOpenSettings,
+                    )
                 },
             )
         },
@@ -401,7 +404,7 @@ private fun CommentItem(
                         Icon(
                             if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                             contentDescription = if (isSaved) "Remove comment from saved" else "Save comment",
-                            tint = MrGreen,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

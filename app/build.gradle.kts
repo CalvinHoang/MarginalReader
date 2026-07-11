@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.legacy.kapt)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -27,6 +28,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Local benchmarking installs release variants; Play publishing
+            // replaces this with the upload key at release time.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -46,6 +50,10 @@ kapt {
 
 dependencies {
     coreLibraryDesugaring(libs.android.desugar)
+
+    // Installs the packaged baseline profile so release starts run compiled.
+    implementation(libs.androidx.profileinstaller)
+    "baselineProfile"(project(":benchmark"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -67,6 +75,11 @@ dependencies {
     implementation(libs.hilt.android)
     kapt(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+
+    // Background checks for new posts/episodes
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
+    kapt(libs.androidx.hilt.work.compiler)
 
     // Persistence
     implementation(libs.androidx.room.runtime)
