@@ -37,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.marginalreader.app.data.remote.MrUrls
+import com.marginalreader.app.notifications.PendingOpenHolder
 import com.marginalreader.app.ui.about.AboutScreen
 import com.marginalreader.app.ui.conversation.ConversationDetailScreen
 import com.marginalreader.app.ui.conversation.ConversationsScreen
@@ -45,6 +46,8 @@ import com.marginalreader.app.ui.feed.FeedScreen
 import com.marginalreader.app.ui.post.PostDetailScreen
 import com.marginalreader.app.ui.postlist.PostListScreen
 import com.marginalreader.app.ui.saved.SavedScreen
+import com.marginalreader.app.ui.settings.SettingsScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 object Routes {
@@ -57,6 +60,7 @@ object Routes {
     const val CONVERSATION = "conversation/{url}"
     const val POSTS = "posts?feed={feed}&title={title}"
     const val ABOUT = "about"
+    const val SETTINGS = "settings"
     fun post(link: String) = "post/${Uri.encode(link)}"
     fun conversation(url: String) = "conversation/${Uri.encode(url)}"
     fun posts(feedUrl: String, title: String) =
@@ -75,8 +79,23 @@ private val bottomTabs = listOf(
 )
 
 @Composable
-fun MarginalReaderApp() {
+fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
     val navController = rememberNavController()
+    val pendingOpen by pendingOpenHolder.pending.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingOpen) {
+        pendingOpen?.let { open ->
+            when (open.type) {
+                "post" -> navController.navigate(Routes.post(open.url)) {
+                    launchSingleTop = true
+                }
+                "episode" -> navController.navigate(Routes.conversation(open.url)) {
+                    launchSingleTop = true
+                }
+            }
+            pendingOpenHolder.consume()
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -91,18 +110,24 @@ fun MarginalReaderApp() {
                 },
                 onSearch = { query -> navController.navigate(searchPostsRoute(query)) },
                 onOpenSaved = { navController.navigate(Routes.SAVED) },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
         composable(Routes.SAVED) {
             SavedScreen(
                 onBack = { navController.popBackStack() },
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
         composable(Routes.ABOUT) {
             AboutScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+            )
         }
         composable(
             route = Routes.POSTS,
@@ -114,7 +139,7 @@ fun MarginalReaderApp() {
             PostListScreen(
                 onBack = { navController.popBackStack() },
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
         composable(
@@ -124,7 +149,7 @@ fun MarginalReaderApp() {
             PostDetailScreen(
                 onBack = { navController.popBackStack() },
                 onSearchPosts = { query -> navController.navigate(searchPostsRoute(query)) },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
         composable(
@@ -152,7 +177,7 @@ private fun HomeTabs(
     onOpenCategory: (label: String, slug: String) -> Unit,
     onSearch: (String) -> Unit,
     onOpenSaved: () -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val pagerState = rememberPagerState(pageCount = { bottomTabs.size })
     val scope = rememberCoroutineScope()
@@ -203,19 +228,19 @@ private fun HomeTabs(
                 Routes.FEED -> FeedScreen(
                     onOpenPost = onOpenPost,
                     onOpenSaved = onOpenSaved,
-                    onOpenAbout = onOpenAbout,
+                    onOpenSettings = onOpenSettings,
                 )
                 Routes.EXPLORE -> ExploreScreen(
                     onSearch = onSearch,
                     onOpenCategory = onOpenCategory,
                     onOpenPost = onOpenPost,
                     onOpenSaved = onOpenSaved,
-                    onOpenAbout = onOpenAbout,
+                    onOpenSettings = onOpenSettings,
                 )
                 Routes.CONVERSATIONS -> ConversationsScreen(
                     onOpenEpisode = onOpenConversation,
                     onOpenSaved = onOpenSaved,
-                    onOpenAbout = onOpenAbout,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         }

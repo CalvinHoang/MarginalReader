@@ -41,7 +41,7 @@ import com.marginalreader.app.domain.model.SavedItem
 import com.marginalreader.app.domain.model.SavedItemType
 import com.marginalreader.app.ui.components.EmptyState
 import com.marginalreader.app.ui.components.LoadingState
-import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.OverflowMenu
 import com.marginalreader.app.ui.feed.PostRow
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.RobotoFlex
@@ -51,7 +51,7 @@ import com.marginalreader.app.ui.theme.RobotoFlex
 fun SavedScreen(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: SavedViewModel = hiltViewModel(),
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
@@ -82,7 +82,11 @@ fun SavedScreen(
                             fontSize = 19.sp,
                         )
                     },
-                    actions = { ThemeMenu(onOpenAbout = onOpenAbout) },
+                    actions = {
+                        OverflowMenu(
+                            onOpenSettings = onOpenSettings,
+                        )
+                    },
                 )
                 HorizontalDivider(thickness = 12.dp, color = Color.Black)
             }

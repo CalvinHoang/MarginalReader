@@ -63,7 +63,7 @@ import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
 import com.marginalreader.app.ui.components.RefreshableBox
 import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
-import com.marginalreader.app.ui.components.ThemeMenu
+import com.marginalreader.app.ui.components.OverflowMenu
 import com.marginalreader.app.ui.components.MrTopRibbon
 import com.marginalreader.app.ui.feed.PostRow
 import com.marginalreader.app.ui.postlist.PostList
@@ -82,7 +82,7 @@ fun ExploreScreen(
     onOpenCategory: (label: String, slug: String) -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenSaved: () -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val categories by viewModel.categoryState.collectAsStateWithLifecycle()
@@ -104,7 +104,12 @@ fun ExploreScreen(
             MrTopRibbon(
                 containerColor = MrGreen,
                 contentColor = MrInk,
-                actions = { ThemeMenu(onOpenSaved = onOpenSaved, onOpenAbout = onOpenAbout) },
+                actions = {
+                    OverflowMenu(
+                        onOpenSaved = onOpenSaved,
+                        onOpenSettings = onOpenSettings,
+                    )
+                },
             ) {
                 Text(
                     "Explore",
