@@ -4,6 +4,8 @@ import com.marginalreader.app.data.remote.CategoriesParser
 import com.marginalreader.app.data.remote.MrClient
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.domain.model.Category
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,7 +20,8 @@ class CategoryRepository @Inject constructor(
     suspend fun fetchCategories(): List<Category> {
         cached?.let { return it }
         val categories = try {
-            parser.parse(client.fetchString("${MrUrls.BASE}/categories"))
+            val html = client.fetchString("${MrUrls.BASE}/categories")
+            withContext(Dispatchers.Default) { parser.parse(html) }
         } catch (e: Exception) {
             emptyList()
         }

@@ -67,6 +67,7 @@ import com.marginalreader.app.ui.components.ThemeMenu
 import com.marginalreader.app.ui.components.MrTopRibbon
 import com.marginalreader.app.ui.feed.PostRow
 import com.marginalreader.app.ui.postlist.PostList
+import com.marginalreader.app.data.repository.TopCommentsState
 import com.marginalreader.app.ui.postlist.PostPaginator
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.MrInk
@@ -421,7 +422,7 @@ private fun ArchiveFooter(
 
 @Composable
 private fun TopCommentsFooter(
-    state: TopCommentsPaginator.State,
+    state: TopCommentsState,
     onLoadMore: () -> Unit,
 ) {
     when {
@@ -476,7 +477,7 @@ private fun LoadMoreEffect(
 @Composable
 private fun LoadMoreEffect(
     listState: LazyListState,
-    state: TopCommentsPaginator.State,
+    state: TopCommentsState,
     onLoadMore: () -> Unit,
 ) {
     val nearBottom by remember {

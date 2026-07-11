@@ -3,8 +3,7 @@ package com.marginalreader.app.ui.explore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.marginalreader.app.data.repository.CategoryRepository
-import com.marginalreader.app.data.repository.CommentRepository
-import com.marginalreader.app.data.repository.FeedRepository
+import com.marginalreader.app.data.repository.ExploreRepository
 import com.marginalreader.app.domain.model.Category
 import com.marginalreader.app.ui.post.PostDeckHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,8 +16,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
-    feedRepository: FeedRepository,
-    commentRepository: CommentRepository,
+    exploreRepository: ExploreRepository,
     private val deckHolder: PostDeckHolder,
 ) : ViewModel() {
     data class CategoryState(
@@ -29,11 +27,14 @@ class ExploreViewModel @Inject constructor(
     private val _categoryState = MutableStateFlow(CategoryState())
     val categoryState: StateFlow<CategoryState> = _categoryState.asStateFlow()
 
-    val archive = RandomArchivePaginator(feedRepository, viewModelScope)
-    val topPosts = TopPostsPaginator(feedRepository, viewModelScope)
-    val topComments = TopCommentsPaginator(feedRepository, commentRepository, viewModelScope)
+    // Explore content lives in the app-scoped repository so it survives tab
+    // switches and is usually warm before this ViewModel even exists.
+    val archive = exploreRepository.archive
+    val topPosts = exploreRepository.topPosts
+    val topComments = exploreRepository.topComments
 
     init {
+        exploreRepository.warmUp()
         viewModelScope.launch {
             _categoryState.value = CategoryState(
                 categories = categoryRepository.fetchCategories(),
