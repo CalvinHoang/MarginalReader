@@ -26,10 +26,9 @@ import com.marginalreader.app.ui.theme.MrInk
 import com.marginalreader.app.ui.theme.RobotoFlex
 
 /**
- * Compact masthead for the chronological Feed. Styled after the site's
- * masthead treatment but carries the app's own name and a descriptive
- * tagline — the site's wordmark and slogan are its trademarks and are
- * deliberately not reproduced.
+ * Compact masthead for the chronological Feed. Prints the source site's
+ * name in the app's own type — the site's logo vector and slogan are its
+ * trademarks and are deliberately not reproduced.
  */
 @Composable
 fun MrHeader(
@@ -44,38 +43,27 @@ fun MrHeader(
         actions = actions,
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            Column(
+            Row(
                 modifier = if (onTitleClick != null) {
                     Modifier.clickable(onClick = onTitleClick)
                 } else {
                     Modifier
                 },
             ) {
-                Row {
-                    Text(
-                        "MARGINAL",
-                        fontFamily = RobotoFlex,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 21.sp,
-                        lineHeight = 22.sp,
-                        color = MrInk,
-                    )
-                    Text(
-                        "READER",
-                        fontFamily = RobotoFlex,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 21.sp,
-                        lineHeight = 22.sp,
-                        color = MrInk,
-                    )
-                }
                 Text(
-                    "AN UNOFFICIAL MARGINAL REVOLUTION READER.",
+                    "MARGINAL",
                     fontFamily = RobotoFlex,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 7.sp,
-                    lineHeight = 9.sp,
-                    letterSpacing = 1.2.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 21.sp,
+                    lineHeight = 22.sp,
+                    color = MrInk,
+                )
+                Text(
+                    "REVOLUTION",
+                    fontFamily = RobotoFlex,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 21.sp,
+                    lineHeight = 22.sp,
                     color = MrInk,
                 )
             }

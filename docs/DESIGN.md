@@ -16,7 +16,7 @@ The app carries two brand systems, and every screen belongs to exactly one of th
 
 ### Trademark boundary
 
-The app imitates the sites' styling but never reproduces their identifiers. Palettes, typography, gradients, and layout are styled after the sources; the "MARGINAL REVOLUTION" wordmark, its "small steps" slogan, and the Conversations with Tyler logo mark are not reproduced anywhere in the app. The feed masthead reads "MARGINAL READER" with the tagline "An unofficial Marginal Revolution reader," set in the same typographic treatment as the site's masthead. The site names appear as plain text only, which is nominative use. This boundary is what keeps the app publishable; a new feature that wants a source's actual logo or slogan should use the source's name in plain text instead.
+The app imitates the sites' styling but never reproduces their logo artwork. The site's logo vector, its "small steps" slogan, and the Conversations with Tyler logo mark are not present anywhere in the app. Source names appear as printed text in the app's own type — the feed masthead prints "Marginal Revolution" and the CWT header prints "Conversations with Tyler" — which is nominative use of the names, not a copy of the marks. This boundary is what keeps the app publishable; a new feature that wants a source's actual logo or slogan should print the source's name in plain text instead.
 
 ## Marginal Revolution palette
 
@@ -48,7 +48,7 @@ Defined locally in `ui/conversation/CwtHeader.kt` and applied only there and in 
 
 Fonts are defined in `ui/theme/Fonts.kt` and follow the two source websites.
 
-- **RobotoFlex** — mastheads and screen titles (the app's "MARGINAL READER" masthead, styled after the site's wordmark treatment).
+- **RobotoFlex** — mastheads and screen titles (the masthead prints the site name in this face rather than using logo artwork).
 - **OpenSans** — post body text, comments, and general reading surfaces.
 - **Merriweather** — available for long-form serif rendering where the source site uses a serif.
 
