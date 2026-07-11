@@ -1,9 +1,12 @@
 package com.marginalreader.app.ui.explore
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,12 +17,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -36,166 +42,309 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.marginalreader.app.domain.model.FeaturedComment
+import com.marginalreader.app.ui.explore.ExploreViewModel.CategoryState
+import com.marginalreader.app.domain.model.toCommentDisplayString
+import com.marginalreader.app.ui.components.EmptyState
+import com.marginalreader.app.ui.components.ErrorState
+import com.marginalreader.app.ui.components.LoadingState
+import com.marginalreader.app.ui.components.ThemeMenu
 import com.marginalreader.app.ui.feed.PostRow
+import com.marginalreader.app.ui.postlist.PostList
 import com.marginalreader.app.ui.postlist.PostPaginator
 import com.marginalreader.app.ui.theme.MrGreen
-import com.marginalreader.app.ui.theme.MrInk
 import com.marginalreader.app.ui.theme.RobotoFlex
+import kotlinx.coroutines.launch
+import org.jsoup.Jsoup
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ExploreScreen(
     onSearch: (String) -> Unit,
     onOpenCategory: (label: String, slug: String) -> Unit,
     onOpenPost: (String) -> Unit,
+    onOpenSaved: () -> Unit,
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val categories by viewModel.categoryState.collectAsStateWithLifecycle()
+    val tabs = listOf("Top Posts", "Random", "Top Comments")
+    val pagerState = rememberPagerState(pageCount = { tabs.size })
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
+        topBar = {
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MrGreen,
+                        titleContentColor = Color.Black,
+                        actionIconContentColor = Color.Black,
+                    ),
+                    title = {
+                        Text(
+                            "Explore",
+                            fontFamily = RobotoFlex,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 20.sp,
+                        )
+                    },
+                    actions = { ThemeMenu(onOpenSaved = onOpenSaved) },
+                )
+                HorizontalDivider(thickness = 12.dp, color = Color.Black)
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize(),
+        ) {
+            ExploreSearchField(onSearch = onSearch)
+            CategoryCard(
+                categories = categories,
+                onOpenCategory = onOpenCategory,
+            )
+            TabRow(
+                selectedTabIndex = pagerState.currentPage,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = Color.Black,
+            ) {
+                tabs.forEachIndexed { index, label ->
+                    Tab(
+                        selected = pagerState.currentPage == index,
+                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                        selectedContentColor = Color.Black,
+                        unselectedContentColor = Color.Black.copy(alpha = 0.62f),
+                        text = { Text(label, maxLines = 1) },
+                    )
+                }
+            }
+            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+                when (page) {
+                    0 -> TopPostsPage(viewModel = viewModel, onOpenPost = onOpenPost)
+                    1 -> RandomPostsPage(
+                        viewModel = viewModel,
+                        onOpenPost = onOpenPost,
+                    )
+                    2 -> TopCommentsPage(viewModel = viewModel, onOpenPost = onOpenPost)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopPostsPage(
+    viewModel: ExploreViewModel,
+    onOpenPost: (String) -> Unit,
+) {
+    val topPosts by viewModel.topPosts.state.collectAsStateWithLifecycle()
+    PostList(
+        state = topPosts,
+        onOpenPost = { link ->
+            viewModel.rememberTopPostsDeck()
+            onOpenPost(link)
+        },
+        onLoadMore = viewModel.topPosts::loadNext,
+        onRetryInitial = viewModel.topPosts::refresh,
+        emptyMessage = "No high-comment posts found yet.",
+    )
+}
+
+@Composable
+private fun CategoryCard(
+    categories: CategoryState,
+    onOpenCategory: (label: String, slug: String) -> Unit,
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            Text(
+                "Browse categories",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            if (categories.isLoading) {
+                Box(
+                    Modifier.fillMaxWidth().height(52.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(categories.categories, key = { it.slug }) { category ->
+                        AssistChip(
+                            onClick = { onOpenCategory(category.label, category.slug) },
+                            label = { Text(category.label) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RandomPostsPage(
+    viewModel: ExploreViewModel,
+    onOpenPost: (String) -> Unit,
+) {
     val archive by viewModel.archive.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
     LoadMoreEffect(listState, archive, viewModel.archive::loadNext)
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0.dp),
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MrGreen,
-                    titleContentColor = MrInk,
-                ),
-                title = {
-                    Text(
-                        "Explore",
-                        fontFamily = RobotoFlex,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 20.sp,
-                    )
-                },
-            )
-        },
-    ) { innerPadding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize(),
-        ) {
-            item(key = "search") {
-                ExploreSearchField(onSearch = onSearch)
-            }
-
-            item(key = "categories") {
-                ElevatedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        when {
+            archive.isLoadingInitial -> item(key = "archive-loading") {
+                Box(
+                    Modifier.fillMaxWidth().height(220.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(Modifier.padding(vertical = 14.dp)) {
-                        Text(
-                            "Browse categories",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                        if (categories.isLoading) {
-                            Box(
-                                Modifier.fillMaxWidth().height(56.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator()
-                            }
-                        } else {
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                items(categories.categories, key = { it.slug }) { category ->
-                                    AssistChip(
-                                        onClick = {
-                                            onOpenCategory(category.label, category.slug)
-                                        },
-                                        label = { Text(category.label) },
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    CircularProgressIndicator()
                 }
             }
-
-            item(key = "archive-title") {
-                Column(
-                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Text(
-                        "From the archive",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "A shuffled trip through Marginal Revolution.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            archive.initialError != null -> item(key = "archive-error") {
+                ErrorState(
+                    message = archive.initialError.orEmpty(),
+                    modifier = Modifier.fillParentMaxHeight(),
+                    onRetry = viewModel.archive::loadNext,
+                )
             }
-
-            when {
-                archive.isLoadingInitial -> item(key = "archive-loading") {
-                    Box(
-                        Modifier.fillMaxWidth().height(220.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
+            else -> {
+                items(archive.posts, key = { it.link }) { post ->
+                    PostRow(
+                        post = post,
+                        onClick = {
+                            viewModel.rememberArchiveDeck()
+                            onOpenPost(post.link)
+                        },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
-                archive.initialError != null -> item(key = "archive-error") {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            archive.initialError.orEmpty(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(
-                            onClick = viewModel.archive::loadNext,
-                            modifier = Modifier.padding(top = 12.dp),
-                        ) {
-                            Text("Retry")
-                        }
-                    }
-                }
-                else -> {
-                    items(archive.posts, key = { it.link }) { post ->
-                        PostRow(
-                            post = post,
-                            onClick = {
-                                viewModel.rememberDeck()
-                                onOpenPost(post.link)
-                            },
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    item(key = "archive-footer") {
-                        ArchiveFooter(archive, viewModel.archive::loadNext)
-                    }
+                item(key = "archive-footer") {
+                    ArchiveFooter(archive, viewModel.archive::loadNext)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TopCommentsPage(
+    viewModel: ExploreViewModel,
+    onOpenPost: (String) -> Unit,
+) {
+    val state by viewModel.topComments.state.collectAsStateWithLifecycle()
+    when {
+        state.isLoadingInitial -> LoadingState()
+        state.initialError != null -> ErrorState(state.initialError.orEmpty(), onRetry = viewModel.topComments::refresh)
+        state.comments.isEmpty() -> EmptyState("No top comments found yet.")
+        else -> {
+            val listState = rememberLazyListState()
+            LoadMoreEffect(listState, state, viewModel.topComments::loadNext)
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                item(key = "top-comments-intro") {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(
+                            "Top comments",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            "Highly voted comments sampled from discussion-heavy MR posts.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                items(state.comments, key = { "${it.post.link}#${it.comment.id}" }) { item ->
+                    FeaturedCommentRow(
+                        item = item,
+                        onClick = {
+                            viewModel.rememberTopCommentsDeck()
+                            onOpenPost(item.post.link)
+                        },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+                item(key = "top-comments-footer") {
+                    TopCommentsFooter(state, viewModel.topComments::loadNext)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeaturedCommentRow(
+    item: FeaturedComment,
+    onClick: () -> Unit,
+) {
+    val excerpt = remember(item.comment.contentHtml) {
+        Jsoup.parse(item.comment.contentHtml).text().let {
+            if (it.length <= 280) it else it.take(280).substringBeforeLast(' ') + "…"
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(
+            excerpt,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 5,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            listOfNotNull(
+                item.comment.author.ifBlank { "Anonymous" },
+                item.comment.date?.toCommentDisplayString(),
+                "▲ ${item.comment.upvotes} ▼ ${item.comment.downvotes}",
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "on ${item.post.title}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.secondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -254,6 +403,34 @@ private fun ArchiveFooter(
 }
 
 @Composable
+private fun TopCommentsFooter(
+    state: TopCommentsPaginator.State,
+    onLoadMore: () -> Unit,
+) {
+    when {
+        state.isLoadingMore -> Box(
+            Modifier.fillMaxWidth().padding(20.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator()
+        }
+        state.loadMoreError != null -> Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(state.loadMoreError.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onLoadMore) { Text("Retry") }
+        }
+        state.endReached -> Text(
+            "End of sampled comments",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+        )
+    }
+}
+
+@Composable
 private fun LoadMoreEffect(
     listState: LazyListState,
     state: PostPaginator.State,
@@ -267,6 +444,26 @@ private fun LoadMoreEffect(
         }
     }
     LaunchedEffect(nearBottom, state.posts.size, state.endReached, state.loadMoreError) {
+        if (nearBottom && !state.endReached && state.loadMoreError == null && !state.isLoadingMore) {
+            onLoadMore()
+        }
+    }
+}
+
+@Composable
+private fun LoadMoreEffect(
+    listState: LazyListState,
+    state: TopCommentsPaginator.State,
+    onLoadMore: () -> Unit,
+) {
+    val nearBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            lastVisible >= info.totalItemsCount - 5
+        }
+    }
+    LaunchedEffect(nearBottom, state.comments.size, state.endReached, state.loadMoreError) {
         if (nearBottom && !state.endReached && state.loadMoreError == null && !state.isLoadingMore) {
             onLoadMore()
         }

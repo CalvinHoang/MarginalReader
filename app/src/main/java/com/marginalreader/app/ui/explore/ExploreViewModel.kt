@@ -3,6 +3,7 @@ package com.marginalreader.app.ui.explore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.marginalreader.app.data.repository.CategoryRepository
+import com.marginalreader.app.data.repository.CommentRepository
 import com.marginalreader.app.data.repository.FeedRepository
 import com.marginalreader.app.domain.model.Category
 import com.marginalreader.app.ui.post.PostDeckHolder
@@ -17,6 +18,7 @@ import javax.inject.Inject
 class ExploreViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
     feedRepository: FeedRepository,
+    commentRepository: CommentRepository,
     private val deckHolder: PostDeckHolder,
 ) : ViewModel() {
     data class CategoryState(
@@ -28,6 +30,8 @@ class ExploreViewModel @Inject constructor(
     val categoryState: StateFlow<CategoryState> = _categoryState.asStateFlow()
 
     val archive = RandomArchivePaginator(feedRepository, viewModelScope)
+    val topPosts = TopPostsPaginator(feedRepository, viewModelScope)
+    val topComments = TopCommentsPaginator(feedRepository, commentRepository, viewModelScope)
 
     init {
         viewModelScope.launch {
@@ -38,7 +42,15 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
-    fun rememberDeck() {
+    fun rememberArchiveDeck() {
         deckHolder.links = archive.state.value.posts.map { it.link }
+    }
+
+    fun rememberTopPostsDeck() {
+        deckHolder.links = topPosts.state.value.posts.map { it.link }
+    }
+
+    fun rememberTopCommentsDeck() {
+        deckHolder.links = topComments.state.value.comments.map { it.post.link }.distinct()
     }
 }

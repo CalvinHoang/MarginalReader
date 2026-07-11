@@ -16,6 +16,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -136,7 +137,8 @@ private fun PostDetailPage(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) {
+                SelectionContainer {
+                    Column(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) {
                     Text(
                         text = currentPost.title,
                         style = MaterialTheme.typography.headlineSmall,
@@ -159,12 +161,14 @@ private fun PostDetailPage(
                             color = MaterialTheme.colorScheme.secondary,
                         )
                     }
+                    }
                 }
             }
             item {
                 HtmlContent(
                     html = currentPost.contentHtml,
                     modifier = Modifier.padding(horizontal = 16.dp),
+                    selectable = true,
                 )
             }
             item {
@@ -293,7 +297,8 @@ private fun CommentItem(comment: Comment, depth: Int) {
             )
             Spacer(Modifier.width(10.dp))
         }
-        Column {
+        SelectionContainer {
+            Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = comment.author.ifBlank { "Anonymous" },
@@ -319,6 +324,7 @@ private fun CommentItem(comment: Comment, depth: Int) {
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
             )
+            }
         }
     }
 }

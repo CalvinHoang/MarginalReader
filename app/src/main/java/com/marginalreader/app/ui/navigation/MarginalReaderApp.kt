@@ -10,14 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +37,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.marginalreader.app.data.remote.MrUrls
+import com.marginalreader.app.ui.conversation.ConversationDetailScreen
+import com.marginalreader.app.ui.conversation.ConversationsScreen
 import com.marginalreader.app.ui.explore.ExploreScreen
 import com.marginalreader.app.ui.feed.FeedScreen
 import com.marginalreader.app.ui.post.PostDetailScreen
@@ -49,10 +50,13 @@ object Routes {
     const val HOME = "home"
     const val FEED = "feed"
     const val EXPLORE = "explore"
+    const val CONVERSATIONS = "conversations"
     const val SAVED = "saved"
     const val POST = "post/{link}"
+    const val CONVERSATION = "conversation/{url}"
     const val POSTS = "posts?feed={feed}&title={title}"
     fun post(link: String) = "post/${Uri.encode(link)}"
+    fun conversation(url: String) = "conversation/${Uri.encode(url)}"
     fun posts(feedUrl: String, title: String) =
         "posts?feed=${Uri.encode(feedUrl)}&title=${Uri.encode(title)}"
 }
@@ -62,7 +66,7 @@ private data class BottomTab(val route: String, val label: String, val icon: Ima
 private val bottomTabs = listOf(
     BottomTab(Routes.FEED, "Feed", Icons.Filled.Home),
     BottomTab(Routes.EXPLORE, "Explore", Icons.Filled.Search),
-    BottomTab(Routes.SAVED, "Saved", Icons.Filled.Bookmark),
+    BottomTab(Routes.CONVERSATIONS, "Conversations", Icons.Filled.PlayCircleOutline),
 )
 
 @Composable
@@ -76,12 +80,20 @@ fun MarginalReaderApp() {
         composable(Routes.HOME) {
             HomeTabs(
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
+                onOpenConversation = { url -> navController.navigate(Routes.conversation(url)) },
                 onOpenCategory = { label, slug ->
                     navController.navigate(Routes.posts(MrUrls.categoryFeed(slug), label))
                 },
                 onSearch = { query ->
                     navController.navigate(Routes.posts(MrUrls.searchFeed(query), "“$query”"))
                 },
+                onOpenSaved = { navController.navigate(Routes.SAVED) },
+            )
+        }
+        composable(Routes.SAVED) {
+            SavedScreen(
+                onBack = { navController.popBackStack() },
+                onOpenPost = { link -> navController.navigate(Routes.post(link)) },
             )
         }
         composable(
@@ -102,30 +114,37 @@ fun MarginalReaderApp() {
         ) {
             PostDetailScreen(onBack = { navController.popBackStack() })
         }
+        composable(
+            route = Routes.CONVERSATION,
+            arguments = listOf(navArgument("url") { type = NavType.StringType }),
+        ) { entry ->
+            ConversationDetailScreen(
+                url = Uri.decode(entry.arguments?.getString("url").orEmpty()),
+                onBack = { navController.popBackStack() },
+            )
+        }
     }
 }
 
 /**
- * The three primary tabs as a swipeable [HorizontalPager]: swipe left/right between
- * Feed, Explore, and Saved. The bottom navigation bar reflects and drives the
- * pager, and slides away as the reader scrolls down into content — scrolling back
- * up (or switching tabs) brings it back.
+ * Bottom navigation is tap-driven so inner Feed/Explore/Conversations surfaces can
+ * own horizontal swipes without gesture conflict.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeTabs(
     onOpenPost: (String) -> Unit,
+    onOpenConversation: (String) -> Unit,
     onOpenCategory: (label: String, slug: String) -> Unit,
     onSearch: (String) -> Unit,
+    onOpenSaved: () -> Unit,
 ) {
     val pagerState = rememberPagerState(pageCount = { bottomTabs.size })
     val scope = rememberCoroutineScope()
     var barVisible by remember { mutableStateOf(true) }
 
-    // Landing on a new tab always reveals the bar so it can't get stranded off-screen.
     LaunchedEffect(pagerState.currentPage) { barVisible = true }
 
-    // Reveal the bar when the reader scrolls back up, hide it as they scroll down.
     val hideOnScroll = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -137,8 +156,6 @@ private fun HomeTabs(
     }
 
     Scaffold(
-        // Top insets are handled per-screen (TopAppBars / MrHeader draw behind the
-        // status bar); the Scaffold only reserves space for the bottom bar.
         contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
             AnimatedVisibility(
@@ -152,7 +169,8 @@ private fun HomeTabs(
                             selected = pagerState.currentPage == index,
                             onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
+                            label = null,
+                            alwaysShowLabel = false,
                         )
                     }
                 }
@@ -161,22 +179,29 @@ private fun HomeTabs(
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
+            userScrollEnabled = false,
             modifier = Modifier
                 .padding(innerPadding)
                 .nestedScroll(hideOnScroll),
         ) { page ->
             when (bottomTabs[page].route) {
-                Routes.FEED -> FeedScreen(onOpenPost = onOpenPost)
+                Routes.FEED -> FeedScreen(
+                    onOpenPost = onOpenPost,
+                    onOpenSaved = onOpenSaved,
+                )
                 Routes.EXPLORE -> ExploreScreen(
                     onSearch = onSearch,
                     onOpenCategory = onOpenCategory,
                     onOpenPost = onOpenPost,
+                    onOpenSaved = onOpenSaved,
                 )
-                Routes.SAVED -> SavedScreen(onOpenPost = onOpenPost)
+                Routes.CONVERSATIONS -> ConversationsScreen(
+                    onOpenEpisode = onOpenConversation,
+                    onOpenSaved = onOpenSaved,
+                )
             }
         }
     }
 }
 
-// Ignore sub-pixel scroll jitter so the bar doesn't flicker while settling.
 private const val SCROLL_REVEAL_THRESHOLD = 1f

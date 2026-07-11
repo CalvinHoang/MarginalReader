@@ -31,6 +31,7 @@ import com.marginalreader.app.ui.postlist.PostList
 @Composable
 fun FeedScreen(
     onOpenPost: (String) -> Unit,
+    onOpenSaved: () -> Unit,
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
@@ -38,7 +39,7 @@ fun FeedScreen(
     Column(Modifier.fillMaxSize()) {
         MrHeader(
             actions = {
-                ThemeMenu()
+                ThemeMenu(onOpenSaved = onOpenSaved)
             },
         )
         PostList(

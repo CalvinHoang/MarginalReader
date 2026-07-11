@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ fun HtmlContent(
     fontFamily: FontFamily = Merriweather,
     fontSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     lineHeight: androidx.compose.ui.unit.TextUnit = 27.sp,
+    selectable: Boolean = false,
 ) {
     val linkColor = MaterialTheme.colorScheme.tertiary
     val blocks = remember(html, linkColor) { parseHtmlBlocks(html, linkColor) }
@@ -51,8 +53,15 @@ fun HtmlContent(
         lineHeight = lineHeight,
         color = MaterialTheme.colorScheme.onSurface,
     )
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        blocks.forEach { block -> RenderBlock(block, bodyStyle) }
+    val content: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            blocks.forEach { block -> RenderBlock(block, bodyStyle) }
+        }
+    }
+    if (selectable) {
+        SelectionContainer(modifier = modifier) { content() }
+    } else {
+        Box(modifier = modifier) { content() }
     }
 }
 

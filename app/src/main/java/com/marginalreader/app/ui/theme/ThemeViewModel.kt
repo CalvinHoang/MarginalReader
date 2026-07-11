@@ -16,4 +16,9 @@ class ThemeViewModel @Inject constructor(
     val themeMode: StateFlow<ThemeMode> = themePreferences.themeMode
 
     fun setThemeMode(mode: ThemeMode) = themePreferences.setThemeMode(mode)
+
+    fun toggleDarkMode() {
+        val next = if (themeMode.value == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+        themePreferences.setThemeMode(next)
+    }
 }
