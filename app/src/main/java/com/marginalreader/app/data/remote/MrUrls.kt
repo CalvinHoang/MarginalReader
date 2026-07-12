@@ -47,6 +47,10 @@ object MrUrls {
         return absoluteUrl
     }
 
+    /** Thumbnail for a YouTube embed so post bodies can show an inline video card. */
+    fun youtubeThumbnail(url: String): String? =
+        youtubeVideoId(absolute(url))?.let { "https://img.youtube.com/vi/$it/hqdefault.jpg" }
+
     fun isSearchUrl(url: String): Boolean {
         val normalized = absolute(url)
         return normalized.startsWith(BASE) && Regex("[?&]s=").containsMatchIn(normalized)

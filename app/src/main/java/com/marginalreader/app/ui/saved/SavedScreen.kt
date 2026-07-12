@@ -52,6 +52,7 @@ fun SavedScreen(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: SavedViewModel = hiltViewModel(),
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
@@ -85,6 +86,7 @@ fun SavedScreen(
                     actions = {
                         OverflowMenu(
                             onOpenSettings = onOpenSettings,
+                            onOpenAbout = onOpenAbout,
                         )
                     },
                 )

@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
@@ -63,7 +62,6 @@ import com.marginalreader.app.ui.theme.RobotoFlex
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    onOpenAbout: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -217,13 +215,6 @@ fun SettingsScreen(
                 },
             )
 
-            SectionDivider()
-            SettingRow(
-                icon = Icons.Filled.Info,
-                title = "About",
-                subtitle = "App information and privacy policy",
-                onClick = onOpenAbout,
-            )
             Spacer(Modifier.height(24.dp))
         }
     }

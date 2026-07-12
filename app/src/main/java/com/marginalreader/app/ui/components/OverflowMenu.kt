@@ -3,6 +3,7 @@ package com.marginalreader.app.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Settings
@@ -28,6 +29,7 @@ fun OverflowMenu(
     tint: Color = Color.Black,
     onOpenSaved: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
+    onOpenAbout: (() -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     var expanded by remember { mutableStateOf(false) }
@@ -54,6 +56,13 @@ fun OverflowMenu(
                     text = { Text("Settings") },
                     onClick = { closeAnd(it) },
                     leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                )
+            }
+            onOpenAbout?.let {
+                DropdownMenuItem(
+                    text = { Text("About") },
+                    onClick = { closeAnd(it) },
+                    leadingIcon = { Icon(Icons.Filled.Info, contentDescription = null) },
                 )
             }
             DropdownMenuItem(

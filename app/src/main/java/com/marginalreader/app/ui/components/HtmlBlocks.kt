@@ -27,6 +27,7 @@ sealed interface HtmlBlock {
     data class Quote(val blocks: List<HtmlBlock>) : HtmlBlock
     data class ListBlock(val items: List<AnnotatedString>, val ordered: Boolean) : HtmlBlock
     data class Image(val src: String, val alt: String) : HtmlBlock
+    data class Embed(val url: String, val thumbnailUrl: String) : HtmlBlock
     data object Rule : HtmlBlock
 }
 
@@ -72,20 +73,7 @@ private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Col
                 }
             }
             node.tagName() == "hr" -> blocks += HtmlBlock.Rule
-            node.tagName() == "iframe" || node.tagName() == "embed" -> {
-                val src = MrUrls.browsableUrl(node.attr("src"))
-                if (src.isNotBlank()) {
-                    blocks += HtmlBlock.Paragraph(buildAnnotatedString {
-                        appendLink(
-                            url = src,
-                            linkColor = linkColor,
-                            decoration = TextDecoration.Underline,
-                        ) {
-                            append(if ("youtube.com/watch" in src) "Open YouTube video" else "Open embedded content")
-                        }
-                    })
-                }
-            }
+            node.tagName() in embedTags -> emitEmbed(node, blocks, linkColor)
             node.tagName() == "table" -> {
                 // Tables are rare on MR; degrade to readable text rather than dropping them.
                 val text = node.text()
@@ -105,7 +93,10 @@ private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Col
     }
 }
 
-/** A paragraph may hold inline images; split it so images render full-width between text runs. */
+private val embedTags = setOf("iframe", "embed", "video")
+private const val MEDIA_SELECTOR = "img, iframe, embed, video"
+
+/** A paragraph may hold inline images or embeds; split it so they render full-width between text runs. */
 private fun parseParagraph(p: Element, blocks: MutableList<HtmlBlock>, linkColor: Color) {
     val pending = mutableListOf<Node>()
     fun flush() {
@@ -116,12 +107,15 @@ private fun parseParagraph(p: Element, blocks: MutableList<HtmlBlock>, linkColor
         }
     }
     p.childNodes().forEach { child ->
-        val imgs = (child as? Element)?.let { el ->
-            if (el.tagName() == "img") listOf(el) else el.select("img").toList()
+        val media = (child as? Element)?.let { el ->
+            if (el.tagName() == "img" || el.tagName() in embedTags) listOf(el)
+            else el.select(MEDIA_SELECTOR).toList()
         }.orEmpty()
-        if (imgs.isNotEmpty() && (child as Element).text().isBlank()) {
+        if (media.isNotEmpty() && (child as Element).text().isBlank()) {
             flush()
-            imgs.forEach { emitImage(it, blocks) }
+            media.forEach {
+                if (it.tagName() == "img") emitImage(it, blocks) else emitEmbed(it, blocks, linkColor)
+            }
         } else {
             pending += child
         }
@@ -132,6 +126,27 @@ private fun parseParagraph(p: Element, blocks: MutableList<HtmlBlock>, linkColor
 private fun emitImage(img: Element, blocks: MutableList<HtmlBlock>) {
     val src = MrUrls.absolute(img.attr("src"))
     if (src.isNotBlank()) blocks += HtmlBlock.Image(src = src, alt = img.attr("alt"))
+}
+
+/** YouTube embeds become a tappable thumbnail card; other embeds degrade to a link. */
+private fun emitEmbed(el: Element, blocks: MutableList<HtmlBlock>, linkColor: Color) {
+    val rawSrc = el.attr("src").ifBlank { el.selectFirst("source")?.attr("src").orEmpty() }
+    val src = MrUrls.browsableUrl(rawSrc)
+    if (src.isBlank()) return
+    val thumbnail = MrUrls.youtubeThumbnail(src)
+    if (thumbnail != null) {
+        blocks += HtmlBlock.Embed(url = src, thumbnailUrl = thumbnail)
+    } else {
+        blocks += HtmlBlock.Paragraph(buildAnnotatedString {
+            appendLink(
+                url = src,
+                linkColor = linkColor,
+                decoration = TextDecoration.Underline,
+            ) {
+                append(if (el.tagName() == "video") "Open video" else "Open embedded content")
+            }
+        })
+    }
 }
 
 private fun buildInline(nodes: List<Node>, linkColor: Color): AnnotatedString = buildAnnotatedString {

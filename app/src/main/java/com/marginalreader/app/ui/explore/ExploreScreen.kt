@@ -83,6 +83,7 @@ fun ExploreScreen(
     onOpenPost: (String) -> Unit,
     onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val categories by viewModel.categoryState.collectAsStateWithLifecycle()
@@ -108,6 +109,7 @@ fun ExploreScreen(
                     OverflowMenu(
                         onOpenSaved = onOpenSaved,
                         onOpenSettings = onOpenSettings,
+                        onOpenAbout = onOpenAbout,
                     )
                 },
             ) {

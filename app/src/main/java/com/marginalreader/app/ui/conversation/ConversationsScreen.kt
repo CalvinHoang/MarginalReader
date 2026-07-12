@@ -44,6 +44,7 @@ fun ConversationsScreen(
     onOpenEpisode: (String) -> Unit,
     onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -59,6 +60,7 @@ fun ConversationsScreen(
                         tint = Color.White,
                         onOpenSaved = onOpenSaved,
                         onOpenSettings = onOpenSettings,
+                        onOpenAbout = onOpenAbout,
                     )
                 },
             )

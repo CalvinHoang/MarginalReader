@@ -31,6 +31,7 @@ fun PostListScreen(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: PostListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
@@ -64,6 +65,7 @@ fun PostListScreen(
                     OverflowMenu(
                         tint = Color.White,
                         onOpenSettings = onOpenSettings,
+                        onOpenAbout = onOpenAbout,
                     )
                 },
             )

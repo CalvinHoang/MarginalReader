@@ -35,6 +35,7 @@ fun FeedScreen(
     onOpenPost: (String) -> Unit,
     onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val state by viewModel.paginator.state.collectAsStateWithLifecycle()
@@ -48,6 +49,7 @@ fun FeedScreen(
                 OverflowMenu(
                     onOpenSaved = onOpenSaved,
                     onOpenSettings = onOpenSettings,
+                    onOpenAbout = onOpenAbout,
                 )
             },
         )

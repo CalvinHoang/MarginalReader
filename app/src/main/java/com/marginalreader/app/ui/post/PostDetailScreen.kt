@@ -76,6 +76,7 @@ fun PostDetailScreen(
     onBack: () -> Unit,
     onSearchPosts: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: PostPagerViewModel = hiltViewModel(),
 ) {
     val links = viewModel.links
@@ -89,6 +90,7 @@ fun PostDetailScreen(
             onBack = onBack,
             onSearchPosts = onSearchPosts,
             onOpenSettings = onOpenSettings,
+            onOpenAbout = onOpenAbout,
         )
     }
 }
@@ -100,6 +102,7 @@ private fun PostDetailPage(
     onBack: () -> Unit,
     onSearchPosts: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: PostDetailViewModel = hiltViewModel(key = link),
 ) {
     LaunchedEffect(link) { viewModel.bind(link) }
@@ -155,6 +158,7 @@ private fun PostDetailPage(
                     OverflowMenu(
                         tint = Color.White,
                         onOpenSettings = onOpenSettings,
+                        onOpenAbout = onOpenAbout,
                     )
                 },
             )

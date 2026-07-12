@@ -111,6 +111,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
                 onSearch = { query -> navController.navigate(searchPostsRoute(query)) },
                 onOpenSaved = { navController.navigate(Routes.SAVED) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
         }
         composable(Routes.SAVED) {
@@ -118,6 +119,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
                 onBack = { navController.popBackStack() },
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
         }
         composable(Routes.ABOUT) {
@@ -126,7 +128,6 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
         }
         composable(
@@ -140,6 +141,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
                 onBack = { navController.popBackStack() },
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
         }
         composable(
@@ -150,6 +152,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
                 onBack = { navController.popBackStack() },
                 onSearchPosts = { query -> navController.navigate(searchPostsRoute(query)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
         }
         composable(
@@ -159,7 +162,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
             ConversationDetailScreen(
                 url = Uri.decode(entry.arguments?.getString("url").orEmpty()),
                 onBack = { navController.popBackStack() },
-                onOpenMrPost = { link -> navController.navigate(Routes.post(link)) },
+                onSearchMr = { query -> navController.navigate(searchPostsRoute(query)) },
             )
         }
     }
@@ -178,6 +181,7 @@ private fun HomeTabs(
     onSearch: (String) -> Unit,
     onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     val pagerState = rememberPagerState(pageCount = { bottomTabs.size })
     val scope = rememberCoroutineScope()
@@ -229,6 +233,7 @@ private fun HomeTabs(
                     onOpenPost = onOpenPost,
                     onOpenSaved = onOpenSaved,
                     onOpenSettings = onOpenSettings,
+                    onOpenAbout = onOpenAbout,
                 )
                 Routes.EXPLORE -> ExploreScreen(
                     onSearch = onSearch,
@@ -236,11 +241,13 @@ private fun HomeTabs(
                     onOpenPost = onOpenPost,
                     onOpenSaved = onOpenSaved,
                     onOpenSettings = onOpenSettings,
+                    onOpenAbout = onOpenAbout,
                 )
                 Routes.CONVERSATIONS -> ConversationsScreen(
                     onOpenEpisode = onOpenConversation,
                     onOpenSaved = onOpenSaved,
                     onOpenSettings = onOpenSettings,
+                    onOpenAbout = onOpenAbout,
                 )
             }
         }

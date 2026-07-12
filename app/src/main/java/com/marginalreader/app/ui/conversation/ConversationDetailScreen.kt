@@ -14,8 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +43,7 @@ import com.marginalreader.app.ui.components.SelectableSurface
 fun ConversationDetailScreen(
     url: String,
     onBack: () -> Unit,
-    onOpenMrPost: (String) -> Unit,
+    onSearchMr: (String) -> Unit,
     viewModel: ConversationDetailViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(url) { viewModel.bind(url) }
@@ -118,10 +118,12 @@ fun ConversationDetailScreen(
                                 Text("Original", Modifier.padding(start = 8.dp))
                             }
                             OutlinedButton(
-                                enabled = episode.mrPostUrl != null,
-                                onClick = { episode.mrPostUrl?.let(onOpenMrPost) },
+                                onClick = {
+                                    val guest = episode.guest.ifBlank { episode.title }
+                                    onSearchMr("$guest conversation")
+                                },
                             ) {
-                                Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
+                                Icon(Icons.Filled.Search, contentDescription = null)
                                 Text("MR Post", Modifier.padding(start = 8.dp))
                             }
                         }
