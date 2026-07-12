@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.marginalreader.app.domain.model.mrSearchQuery
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.HtmlContent
 import com.marginalreader.app.ui.components.LoadingState
@@ -117,11 +118,10 @@ fun ConversationDetailScreen(
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                                 Text("Original", Modifier.padding(start = 8.dp))
                             }
+                            val searchQuery = episode.mrSearchQuery()
                             OutlinedButton(
-                                onClick = {
-                                    val guest = episode.guest.ifBlank { episode.title }
-                                    onSearchMr("$guest conversation")
-                                },
+                                enabled = searchQuery != null,
+                                onClick = { searchQuery?.let(onSearchMr) },
                             ) {
                                 Icon(Icons.Filled.Search, contentDescription = null)
                                 Text("MR Post", Modifier.padding(start = 8.dp))

@@ -66,7 +66,7 @@ private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Col
             }
             node.tagName() == "img" -> emitImage(node, blocks)
             node.tagName() == "figure" -> {
-                node.select("img").forEach { emitImage(it, blocks) }
+                node.select(MEDIA_SELECTOR).forEach { emitMedia(it, blocks, linkColor) }
                 node.selectFirst("figcaption")?.let { caption ->
                     val text = buildInline(caption.childNodes(), linkColor)
                     if (text.text.isNotBlank()) blocks += HtmlBlock.Paragraph(text)
@@ -94,7 +94,7 @@ private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Col
 }
 
 private val embedTags = setOf("iframe", "embed", "video")
-private const val MEDIA_SELECTOR = "img, iframe, embed, video"
+private val MEDIA_SELECTOR = (listOf("img") + embedTags).joinToString(", ")
 
 /** A paragraph may hold inline images or embeds; split it so they render full-width between text runs. */
 private fun parseParagraph(p: Element, blocks: MutableList<HtmlBlock>, linkColor: Color) {
@@ -113,14 +113,16 @@ private fun parseParagraph(p: Element, blocks: MutableList<HtmlBlock>, linkColor
         }.orEmpty()
         if (media.isNotEmpty() && (child as Element).text().isBlank()) {
             flush()
-            media.forEach {
-                if (it.tagName() == "img") emitImage(it, blocks) else emitEmbed(it, blocks, linkColor)
-            }
+            media.forEach { emitMedia(it, blocks, linkColor) }
         } else {
             pending += child
         }
     }
     flush()
+}
+
+private fun emitMedia(el: Element, blocks: MutableList<HtmlBlock>, linkColor: Color) {
+    if (el.tagName() == "img") emitImage(el, blocks) else emitEmbed(el, blocks, linkColor)
 }
 
 private fun emitImage(img: Element, blocks: MutableList<HtmlBlock>) {
