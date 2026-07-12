@@ -58,14 +58,16 @@ object MrUrls {
 
     private fun slugify(raw: String) = raw.trim().lowercase().replace(Regex("\\s+"), "-")
 
-    private fun youtubeVideoId(url: String): String? {
-        val patterns = listOf(
-            Regex("^https?://(?:www\\.)?youtube(?:-nocookie)?\\.com/embed/([^/?#&]+)", RegexOption.IGNORE_CASE),
-            Regex("^https?://(?:www\\.)?youtube\\.com/shorts/([^/?#&]+)", RegexOption.IGNORE_CASE),
-            Regex("^https?://(?:www\\.)?youtu\\.be/([^/?#&]+)", RegexOption.IGNORE_CASE),
-        )
-        return patterns.firstNotNullOfOrNull { pattern ->
-            pattern.find(url)?.groupValues?.getOrNull(1)
-        }
-    }
+    // Hoisted: youtubeVideoId runs for every anchor href during post parsing.
+    // The watch form must be matched too — browsableUrl normalizes embeds to it,
+    // and thumbnails are looked up after that normalization.
+    private val youtubeIdPatterns = listOf(
+        Regex("^https?://(?:www\\.)?youtube(?:-nocookie)?\\.com/embed/([^/?#&]+)", RegexOption.IGNORE_CASE),
+        Regex("^https?://(?:www\\.)?youtube\\.com/shorts/([^/?#&]+)", RegexOption.IGNORE_CASE),
+        Regex("^https?://(?:www\\.)?youtu\\.be/([^/?#&]+)", RegexOption.IGNORE_CASE),
+        Regex("^https?://(?:www\\.)?youtube\\.com/watch\\?(?:[^#]*&)?v=([^&#]+)", RegexOption.IGNORE_CASE),
+    )
+
+    private fun youtubeVideoId(url: String): String? =
+        youtubeIdPatterns.firstNotNullOfOrNull { it.find(url)?.groupValues?.getOrNull(1) }
 }

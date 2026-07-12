@@ -42,8 +42,12 @@ fun Post.conversationIntervieweeName(): String? {
     }
 }
 
+/** The one place that knows how to phrase an MR search for a CWT guest. */
+fun mrConversationSearchQuery(name: String): String? =
+    name.trim().takeIf { it.isNotBlank() }?.let { "$it conversation" }
+
 fun Post.conversationSearchQuery(): String? =
-    conversationIntervieweeName()?.let { "$it conversation" }
+    conversationIntervieweeName()?.let { mrConversationSearchQuery(it) }
 
 fun Post.savedItemType(): SavedItemType =
     if (conversationIntervieweeName() != null) SavedItemType.CONVERSATION else SavedItemType.POST

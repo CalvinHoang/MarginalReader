@@ -45,6 +45,21 @@ class MrUrlsTest {
     }
 
     @Test
+    fun `youtube thumbnails resolve for embed and browsable watch urls`() {
+        val embedSrc = "https://www.youtube.com/embed/abc123?feature=oembed"
+        assertEquals(
+            "https://img.youtube.com/vi/abc123/hqdefault.jpg",
+            MrUrls.youtubeThumbnail(embedSrc),
+        )
+        // The parser looks thumbnails up after browsableUrl normalizes to watch form.
+        assertEquals(
+            "https://img.youtube.com/vi/abc123/hqdefault.jpg",
+            MrUrls.youtubeThumbnail(MrUrls.browsableUrl(embedSrc)),
+        )
+        assertEquals(null, MrUrls.youtubeThumbnail("https://example.com/embed/other"))
+    }
+
+    @Test
     fun `detects marginal revolution search urls`() {
         assertEquals(true, MrUrls.isSearchUrl("https://marginalrevolution.com/?s=marc+conversation"))
         assertEquals(false, MrUrls.isSearchUrl("https://marginalrevolution.com/marginalrevolution/test"))
