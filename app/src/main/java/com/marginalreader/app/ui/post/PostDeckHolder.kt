@@ -4,14 +4,32 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Holds the ordered list of post links the reader was browsing when they opened a
+ * Holds a bounded slice of post links the reader was browsing when they opened a
  * post, so the detail screen can page ("swipe") forward and back through the same
- * deck — feed, category, search, or saved. Set by a list screen just before it
- * navigates; read by the detail pager. A plain snapshot is enough: it only needs
- * to survive the single navigate() into the detail route.
+ * deck without holding an unbounded list in memory.
  */
 @Singleton
 class PostDeckHolder @Inject constructor() {
     @Volatile
     var links: List<String> = emptyList()
+
+    fun setBounded(allLinks: List<String>, anchorLink: String, maxSize: Int = DEFAULT_MAX_DECK) {
+        if (allLinks.size <= maxSize) {
+            links = allLinks
+            return
+        }
+        val index = allLinks.indexOf(anchorLink)
+        if (index < 0) {
+            links = allLinks.take(maxSize)
+            return
+        }
+        val half = maxSize / 2
+        val start = (index - half).coerceIn(0, (allLinks.size - maxSize).coerceAtLeast(0))
+        val end = (start + maxSize).coerceAtMost(allLinks.size)
+        links = allLinks.subList(start, end)
+    }
+
+    companion object {
+        const val DEFAULT_MAX_DECK = 100
+    }
 }

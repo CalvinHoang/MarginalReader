@@ -9,11 +9,17 @@ import androidx.room.RoomDatabase
         ExplorePostEntity::class,
         ExploreCommentEntity::class,
         ArchiveMetaEntity::class,
+        CachedFeedPostEntity::class,
+        CachedConversationEntity::class,
+        ReadingStateEntity::class,
     ],
-    version = 4,
-    exportSchema = false,
+    version = 5,
+    exportSchema = true,
 )
 abstract class MrDatabase : RoomDatabase() {
     abstract fun savedPostDao(): SavedPostDao
     abstract fun exploreDao(): ExploreDao
+    abstract fun feedCacheDao(): FeedCacheDao
+    abstract fun conversationCacheDao(): ConversationCacheDao
+    abstract fun readingStateDao(): ReadingStateDao
 }

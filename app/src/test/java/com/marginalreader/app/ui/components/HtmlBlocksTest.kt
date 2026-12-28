@@ -42,4 +42,15 @@ class HtmlBlocksTest {
         val image = blocks.filterIsInstance<HtmlBlock.Image>().single()
         assertEquals("https://marginalrevolution.com/wp-content/uploads/pic.jpeg", image.src)
     }
+
+    @Test
+    fun `extracts plain text and highlights case-insensitive matches`() {
+        val blocks = parse("""<p>Tyler on <strong>Productivity</strong> and productivity growth.</p>""")
+        val paragraph = blocks.filterIsInstance<HtmlBlock.Paragraph>().single()
+        assertEquals("Tyler on Productivity and productivity growth.", paragraph.plainText())
+
+        val highlighted = paragraph.text.highlightMatches("productivity", Color.Yellow)
+        val highlightSpans = highlighted.spanStyles.filter { it.item.background == Color.Yellow }
+        assertEquals(2, highlightSpans.size)
+    }
 }

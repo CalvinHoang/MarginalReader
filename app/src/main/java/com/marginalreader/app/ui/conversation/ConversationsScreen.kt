@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -25,30 +28,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.domain.model.ConversationEpisode
 import com.marginalreader.app.ui.components.EmptyState
 import com.marginalreader.app.ui.components.ErrorState
 import com.marginalreader.app.ui.components.LoadingState
-import com.marginalreader.app.ui.components.RefreshableBox
 import com.marginalreader.app.ui.components.OverflowMenu
+import com.marginalreader.app.ui.components.RefreshableBox
 import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
+import com.marginalreader.app.ui.theme.MrGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConversationsScreen(
     onOpenEpisode: (String) -> Unit,
-    onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val readUrls by viewModel.readUrls.collectAsStateWithLifecycle()
+    val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
     val onHeaderTap = rememberTopOrRefreshAction(listState, viewModel::refresh)
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
@@ -58,7 +63,6 @@ fun ConversationsScreen(
                 actions = {
                     OverflowMenu(
                         tint = Color.White,
-                        onOpenSaved = onOpenSaved,
                         onOpenSettings = onOpenSettings,
                         onOpenAbout = onOpenAbout,
                     )
@@ -84,7 +88,13 @@ fun ConversationsScreen(
             ) {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(state.episodes, key = { it.url }) { episode ->
-                        ConversationRow(episode = episode, onClick = { onOpenEpisode(episode.url) })
+                        val canonical = MrUrls.canonical(episode.url)
+                        ConversationRow(
+                            episode = episode,
+                            isRead = canonical in readUrls,
+                            isSaved = episode.url in savedIds || canonical in savedIds,
+                            onClick = { onOpenEpisode(episode.url) },
+                        )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
@@ -96,6 +106,8 @@ fun ConversationsScreen(
 @Composable
 private fun ConversationRow(
     episode: ConversationEpisode,
+    isRead: Boolean,
+    isSaved: Boolean,
     onClick: () -> Unit,
 ) {
     Column(
@@ -107,7 +119,11 @@ private fun ConversationRow(
         Text(
             episode.title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (isRead) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
         )
         if (episode.description.isNotBlank()) {
             Spacer(Modifier.height(4.dp))
@@ -125,6 +141,7 @@ private fun ConversationRow(
                 Icons.Filled.PlayCircleOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
             )
             Text(
                 listOfNotNull(
@@ -133,8 +150,16 @@ private fun ConversationRow(
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 6.dp),
+                modifier = Modifier.weight(1f).padding(start = 6.dp),
             )
+            if (isSaved) {
+                Icon(
+                    Icons.Filled.Bookmark,
+                    contentDescription = "Saved",
+                    tint = MrGreen,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
         }
     }
 }

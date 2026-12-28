@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,17 +23,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,10 +59,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.marginalreader.app.data.preferences.LineSpacingOption
 import com.marginalreader.app.data.preferences.NotificationPreferences
+import com.marginalreader.app.data.preferences.ReadingPreferences
 import com.marginalreader.app.data.preferences.ThemeMode
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.RobotoFlex
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,13 +74,18 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val textScale by viewModel.textScale.collectAsStateWithLifecycle()
+    val lineSpacing by viewModel.lineSpacing.collectAsStateWithLifecycle()
     val notifyPosts by viewModel.notifyMrPosts.collectAsStateWithLifecycle()
     val notifyEpisodes by viewModel.notifyCwtEpisodes.collectAsStateWithLifecycle()
     val intervalHours by viewModel.checkIntervalHours.collectAsStateWithLifecycle()
     val savedItemCount by viewModel.savedItemCount.collectAsStateWithLifecycle()
+    val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var showIntervalDialog by remember { mutableStateOf(false) }
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var historyClearedNotice by remember { mutableStateOf(false) }
 
     // Enabling a notification toggle on Android 13+ first needs the runtime
     // permission; remember which toggle asked so it flips on after the grant.
@@ -86,6 +100,14 @@ fun SettingsScreen(
             }
         }
         pendingToggle = null
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importFromUri(context, uri)
+        }
     }
 
     fun enableWithPermission(toggle: String, enable: () -> Unit) {
@@ -146,6 +168,42 @@ fun SettingsScreen(
             }
             ThemeOptionRow("Dark", themeMode == ThemeMode.DARK) {
                 viewModel.setThemeMode(ThemeMode.DARK)
+            }
+
+            SectionDivider()
+            SectionHeader("Reading")
+            SettingRow(
+                icon = Icons.Filled.FormatSize,
+                title = "Text size",
+                subtitle = "${(textScale * 100).roundToInt()}%",
+            )
+            Slider(
+                value = textScale,
+                onValueChange = { raw ->
+                    val snapped = (raw * 20f).roundToInt() / 20f
+                    viewModel.setTextScale(snapped)
+                },
+                valueRange = ReadingPreferences.MIN_SCALE..ReadingPreferences.MAX_SCALE,
+                steps = 12,
+                modifier = Modifier.padding(horizontal = 54.dp),
+            )
+            Text(
+                "Line spacing",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 54.dp, top = 4.dp, bottom = 6.dp),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(start = 54.dp, end = 16.dp, bottom = 6.dp),
+            ) {
+                LineSpacingOption.entries.forEach { option ->
+                    FilterChip(
+                        selected = lineSpacing == option,
+                        onClick = { viewModel.setLineSpacing(option) },
+                        label = { Text(option.label) },
+                    )
+                }
             }
 
             SectionDivider()
@@ -214,6 +272,29 @@ fun SettingsScreen(
                     }
                 },
             )
+            SettingRow(
+                icon = Icons.Filled.FileUpload,
+                title = "Import saved items",
+                subtitle = if (importState is ImportUiState.Importing) {
+                    "Importing backup…"
+                } else {
+                    "Restore or merge a JSON backup"
+                },
+                enabled = importState !is ImportUiState.Importing,
+                onClick = {
+                    importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                },
+            )
+            SettingRow(
+                icon = Icons.Filled.DeleteOutline,
+                title = "Clear reading history",
+                subtitle = if (historyClearedNotice) {
+                    "Reading history cleared"
+                } else {
+                    "Reset read markers and saved scroll positions"
+                },
+                onClick = { showClearHistoryDialog = true },
+            )
 
             Spacer(Modifier.height(24.dp))
         }
@@ -247,6 +328,60 @@ fun SettingsScreen(
                 TextButton(onClick = { showIntervalDialog = false }) { Text("Done") }
             },
         )
+    }
+
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            title = { Text("Clear reading history?") },
+            text = {
+                Text("This resets read markers and saved scroll positions across articles and conversations. Your saved bookmarks will not be affected.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearHistoryDialog = false
+                        viewModel.clearReadingHistory { historyClearedNotice = true }
+                    },
+                ) {
+                    Text("Clear")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryDialog = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    when (val currentImport = importState) {
+        is ImportUiState.Success -> {
+            val s = currentImport.summary
+            val details = buildList {
+                add("Imported: ${s.imported}")
+                if (s.updated > 0) add("Completed existing: ${s.updated}")
+                add("Already saved (skipped): ${s.skipped}")
+                if (s.failed > 0) add("Unreadable entries: ${s.failed}")
+            }.joinToString("\n")
+            AlertDialog(
+                onDismissRequest = viewModel::dismissImportResult,
+                title = { Text("Import complete") },
+                text = { Text(details) },
+                confirmButton = {
+                    TextButton(onClick = viewModel::dismissImportResult) { Text("OK") }
+                },
+            )
+        }
+        is ImportUiState.Error -> {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissImportResult,
+                title = { Text("Import failed") },
+                text = { Text(currentImport.message) },
+                confirmButton = {
+                    TextButton(onClick = viewModel::dismissImportResult) { Text("OK") }
+                },
+            )
+        }
+        else -> Unit
     }
 }
 

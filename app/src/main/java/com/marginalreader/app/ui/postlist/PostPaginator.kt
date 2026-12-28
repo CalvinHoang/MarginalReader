@@ -20,6 +20,9 @@ class PostPaginator(
     private val feedUrl: String,
     private val feedRepository: FeedRepository,
     private val scope: CoroutineScope,
+    private val loadCached: (suspend () -> List<Post>)? = null,
+    private val loadLastCachedAt: (suspend () -> Long?)? = null,
+    private val persistPosts: (suspend (List<Post>) -> Unit)? = null,
 ) {
     data class State(
         val posts: List<Post> = emptyList(),
@@ -31,6 +34,8 @@ class PostPaginator(
         val initialError: String? = null,
         /** Failure while appending — render as a footer with retry. */
         val loadMoreError: String? = null,
+        /** Non-null when showing persisted offline content after a failed refresh. */
+        val offlineSinceEpochMs: Long? = null,
     )
 
     private val _state = MutableStateFlow(State())
@@ -40,7 +45,23 @@ class PostPaginator(
     private var job: Job? = null
 
     init {
-        loadNext()
+        if (loadCached != null) {
+            scope.launch {
+                val cached = runCatching { loadCached.invoke() }.getOrDefault(emptyList())
+                if (cached.isNotEmpty() && _state.value.posts.isEmpty()) {
+                    _state.update {
+                        it.copy(
+                            posts = cached,
+                            isLoadingInitial = false,
+                            isRefreshing = true,
+                        )
+                    }
+                }
+                loadNext()
+            }
+        } else {
+            loadNext()
+        }
     }
 
     fun refresh() {
@@ -75,12 +96,14 @@ class PostPaginator(
             try {
                 val newPosts = feedRepository.fetchFeed(feedUrl, page)
                 nextPage = page + 1
+                var mergedPosts: List<Post> = emptyList()
                 _state.update {
                     val merged = if (page == 1) {
                         newPosts.distinctBy { post -> post.link }
                     } else {
                         (it.posts + newPosts).distinctBy { post -> post.link }
                     }
+                    mergedPosts = merged
                     it.copy(
                         posts = merged,
                         isLoadingInitial = false,
@@ -91,7 +114,11 @@ class PostPaginator(
                         endReached = newPosts.isEmpty() || (page > 1 && merged.size == it.posts.size),
                         initialError = null,
                         loadMoreError = null,
+                        offlineSinceEpochMs = null,
                     )
+                }
+                if (persistPosts != null && mergedPosts.isNotEmpty()) {
+                    runCatching { persistPosts.invoke(mergedPosts) }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 // A cancelled load (refresh() during flight) must not write state:
@@ -99,14 +126,21 @@ class PostPaginator(
                 throw e
             } catch (e: Exception) {
                 val pastLastPage = e is HttpStatusException && e.code == 404 && page > 1
+                val hasCached = _state.value.posts.isNotEmpty()
+                val cachedAt = if (page == 1 && hasCached) {
+                    runCatching { loadLastCachedAt?.invoke() }.getOrNull() ?: System.currentTimeMillis()
+                } else {
+                    null
+                }
                 _state.update {
                     it.copy(
                         isLoadingInitial = false,
                         isRefreshing = false,
                         isLoadingMore = false,
                         endReached = it.endReached || pastLastPage,
-                        initialError = if (page == 1) e.message ?: "Couldn't load posts" else it.initialError,
+                        initialError = if (page == 1 && !hasCached) e.message ?: "Couldn't load posts" else null,
                         loadMoreError = if (page > 1 && !pastLastPage) e.message ?: "Couldn't load more posts" else null,
+                        offlineSinceEpochMs = if (page == 1 && hasCached) cachedAt else it.offlineSinceEpochMs,
                     )
                 }
             }

@@ -7,9 +7,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Search
@@ -20,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,6 +34,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -47,7 +51,6 @@ import com.marginalreader.app.ui.post.PostDetailScreen
 import com.marginalreader.app.ui.postlist.PostListScreen
 import com.marginalreader.app.ui.saved.SavedScreen
 import com.marginalreader.app.ui.settings.SettingsScreen
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 object Routes {
@@ -76,6 +79,7 @@ private val bottomTabs = listOf(
     BottomTab(Routes.FEED, "Feed", Icons.Filled.Home),
     BottomTab(Routes.EXPLORE, "Explore", Icons.Filled.Search),
     BottomTab(Routes.CONVERSATIONS, "Conversations", Icons.Filled.PlayCircleOutline),
+    BottomTab(Routes.SAVED, "Saved", Icons.Filled.Bookmark),
 )
 
 @Composable
@@ -109,15 +113,6 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
                     navController.navigate(Routes.posts(MrUrls.categoryFeed(slug), label))
                 },
                 onSearch = { query -> navController.navigate(searchPostsRoute(query)) },
-                onOpenSaved = { navController.navigate(Routes.SAVED) },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
-            )
-        }
-        composable(Routes.SAVED) {
-            SavedScreen(
-                onBack = { navController.popBackStack() },
-                onOpenPost = { link -> navController.navigate(Routes.post(link)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
             )
@@ -169,8 +164,9 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
 }
 
 /**
- * Bottom navigation is tap-driven so inner Feed/Explore/Conversations surfaces can
- * own horizontal swipes without gesture conflict.
+ * Bottom navigation is tap-driven so inner Feed/Explore/Conversations/Saved surfaces can
+ * own horizontal swipes without gesture conflict. Re-tapping an active destination
+ * scrolls it back to the top.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -179,11 +175,14 @@ private fun HomeTabs(
     onOpenConversation: (String) -> Unit,
     onOpenCategory: (label: String, slug: String) -> Unit,
     onSearch: (String) -> Unit,
-    onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val pagerState = rememberPagerState(pageCount = { bottomTabs.size })
+    val feedListState = rememberLazyListState()
+    val conversationsListState = rememberLazyListState()
+    val savedListState = rememberLazyListState()
+    var exploreScrollToTopSignal by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     var barVisible by remember { mutableStateOf(true) }
 
@@ -211,7 +210,18 @@ private fun HomeTabs(
                     bottomTabs.forEachIndexed { index, tab ->
                         NavigationBarItem(
                             selected = pagerState.currentPage == index,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                            onClick = {
+                                if (pagerState.currentPage == index) {
+                                    when (tab.route) {
+                                        Routes.FEED -> scope.launch { feedListState.animateScrollToItem(0) }
+                                        Routes.EXPLORE -> exploreScrollToTopSignal++
+                                        Routes.CONVERSATIONS -> scope.launch { conversationsListState.animateScrollToItem(0) }
+                                        Routes.SAVED -> scope.launch { savedListState.animateScrollToItem(0) }
+                                    }
+                                } else {
+                                    scope.launch { pagerState.animateScrollToPage(index) }
+                                }
+                            },
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = null,
                             alwaysShowLabel = false,
@@ -231,23 +241,30 @@ private fun HomeTabs(
             when (bottomTabs[page].route) {
                 Routes.FEED -> FeedScreen(
                     onOpenPost = onOpenPost,
-                    onOpenSaved = onOpenSaved,
                     onOpenSettings = onOpenSettings,
                     onOpenAbout = onOpenAbout,
+                    listState = feedListState,
                 )
                 Routes.EXPLORE -> ExploreScreen(
                     onSearch = onSearch,
                     onOpenCategory = onOpenCategory,
                     onOpenPost = onOpenPost,
-                    onOpenSaved = onOpenSaved,
                     onOpenSettings = onOpenSettings,
                     onOpenAbout = onOpenAbout,
+                    scrollToTopSignal = exploreScrollToTopSignal,
                 )
                 Routes.CONVERSATIONS -> ConversationsScreen(
                     onOpenEpisode = onOpenConversation,
-                    onOpenSaved = onOpenSaved,
                     onOpenSettings = onOpenSettings,
                     onOpenAbout = onOpenAbout,
+                    listState = conversationsListState,
+                )
+                Routes.SAVED -> SavedScreen(
+                    onOpenPost = onOpenPost,
+                    onOpenConversation = onOpenConversation,
+                    onOpenSettings = onOpenSettings,
+                    onOpenAbout = onOpenAbout,
+                    listState = savedListState,
                 )
             }
         }

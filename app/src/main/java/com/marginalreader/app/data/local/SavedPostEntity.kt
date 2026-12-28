@@ -3,6 +3,7 @@ package com.marginalreader.app.data.local
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.marginalreader.app.domain.model.Comment
+import com.marginalreader.app.domain.model.ConversationEpisode
 import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.SavedItem
 import com.marginalreader.app.domain.model.SavedItemType
@@ -42,6 +43,17 @@ fun SavedItemEntity.toPost(): Post = Post(
     commentCount = commentCount,
 )
 
+fun SavedItemEntity.toConversationEpisode(): ConversationEpisode = ConversationEpisode(
+    url = sourceLink,
+    title = title,
+    guest = author,
+    episodeNumber = commentCount,
+    dateText = parentTitle,
+    description = excerpt,
+    transcriptHtml = contentHtml,
+    youtubeUrl = categoriesCsv.takeIf { it.startsWith("http") },
+)
+
 fun SavedItemEntity.toDomain(): SavedItem {
     val itemType = runCatching { SavedItemType.valueOf(type) }.getOrDefault(SavedItemType.POST)
     val post = if (itemType == SavedItemType.POST || itemType == SavedItemType.CONVERSATION) toPost() else null
@@ -53,6 +65,8 @@ fun SavedItemEntity.toDomain(): SavedItem {
         author = author,
         parentTitle = parentTitle,
         excerpt = excerpt,
+        contentHtml = contentHtml,
+        publishedEpochMs = publishedEpochMs,
         post = post,
         savedAtEpochMs = savedAtEpochMs,
     )
@@ -79,7 +93,7 @@ fun Comment.toEntity(parentPost: Post, savedAtEpochMs: Long = System.currentTime
     sourceLink = parentPost.link,
     title = author.ifBlank { "Anonymous" },
     author = author,
-    publishedEpochMs = null,
+    publishedEpochMs = date?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli(),
     categoriesCsv = "",
     contentHtml = contentHtml,
     excerpt = toPlainTextExcerpt(),
@@ -87,3 +101,19 @@ fun Comment.toEntity(parentPost: Post, savedAtEpochMs: Long = System.currentTime
     parentTitle = parentPost.title,
     savedAtEpochMs = savedAtEpochMs,
 )
+
+fun ConversationEpisode.toSavedEntity(savedAtEpochMs: Long = System.currentTimeMillis()): SavedItemEntity =
+    SavedItemEntity(
+        id = url,
+        type = SavedItemType.CONVERSATION.name,
+        sourceLink = url,
+        title = title,
+        author = guest,
+        publishedEpochMs = null,
+        categoriesCsv = youtubeUrl.orEmpty(),
+        contentHtml = transcriptHtml,
+        excerpt = description,
+        commentCount = episodeNumber,
+        parentTitle = dateText,
+        savedAtEpochMs = savedAtEpochMs,
+    )
