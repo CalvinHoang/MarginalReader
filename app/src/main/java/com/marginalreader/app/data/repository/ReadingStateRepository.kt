@@ -1,8 +1,11 @@
 package com.marginalreader.app.data.repository
 
+import android.content.Context
 import com.marginalreader.app.data.local.ReadingStateDao
 import com.marginalreader.app.data.local.ReadingStateEntity
 import com.marginalreader.app.data.remote.MrUrls
+import com.marginalreader.app.feed.MarginalFeedProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -11,6 +14,7 @@ import javax.inject.Singleton
 /** Stores per-article/episode read status and scroll position locally in Room. */
 @Singleton
 class ReadingStateRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val dao: ReadingStateDao,
 ) {
     fun observeReadUrls(): Flow<Set<String>> =
@@ -32,6 +36,7 @@ class ReadingStateRepository @Inject constructor(
                 scrollOffsetPx = existing?.scrollOffsetPx ?: 0,
             ),
         )
+        MarginalFeedProvider.notifyChanged(context)
     }
 
     suspend fun saveScrollPosition(url: String, scrollIndex: Int, scrollOffsetPx: Int) {
@@ -49,7 +54,10 @@ class ReadingStateRepository @Inject constructor(
         )
     }
 
-    suspend fun clearHistory() = dao.clearAll()
+    suspend fun clearHistory() {
+        dao.clearAll()
+        MarginalFeedProvider.notifyChanged(context)
+    }
 
     private fun canonical(url: String): String = MrUrls.canonical(url)
 }

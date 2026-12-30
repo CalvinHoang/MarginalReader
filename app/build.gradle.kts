@@ -38,8 +38,8 @@ android {
         applicationId = "com.marginalreader.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.4.1"
 
         val extraLunarSha = (project.findProperty("LUNAR_HOME_SIGNER_SHA256") as? String)
             ?: System.getenv("LUNAR_HOME_SIGNER_SHA256") ?: ""
