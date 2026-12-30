@@ -9,7 +9,7 @@ import com.marginalreader.app.data.remote.MrClient
 import com.marginalreader.app.domain.model.ConversationEpisode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
+import android.util.LruCache
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,11 +20,11 @@ class ConversationRepository @Inject constructor(
     private val cacheDao: ConversationCacheDao,
     private val savedRepository: SavedRepository,
 ) {
-    private val cache = ConcurrentHashMap<String, ConversationEpisode>()
+    private val cache = LruCache<String, ConversationEpisode>(MAX_CACHED_EPISODES)
 
     suspend fun loadCachedLatest(): List<ConversationEpisode> =
         cacheDao.getEpisodes().map { it.toEpisode() }.also { episodes ->
-            episodes.forEach { cache.putIfAbsent(it.url, it) }
+            episodes.forEach { if (cache.get(it.url) == null) cache.put(it.url, it) }
         }
 
     suspend fun fetchLatest(): List<ConversationEpisode> {
@@ -43,7 +43,7 @@ class ConversationRepository @Inject constructor(
                 ep
             }
         }
-        merged.forEach { cache[it.url] = it }
+        merged.forEach { cache.put(it.url, it) }
         cacheDao.replaceEpisodes(
             merged.take(MAX_CACHED_EPISODES).mapIndexed { index, ep ->
                 ep.toCachedEntity(position = index, cachedAtEpochMs = now)
@@ -53,17 +53,17 @@ class ConversationRepository @Inject constructor(
     }
 
     suspend fun fetchEpisode(url: String): ConversationEpisode {
-        cache[url]?.takeIf { it.transcriptHtml.isNotBlank() }?.let { return it }
+        cache.get(url)?.takeIf { it.transcriptHtml.isNotBlank() }?.let { return it }
         savedRepository.getSavedConversation(url)
             ?.takeIf { it.transcriptHtml.isNotBlank() }
             ?.let { saved ->
-                cache[saved.url] = saved
+                cache.put(saved.url, saved)
                 return saved
             }
         return try {
             val html = client.fetchString(url)
             val parsed = withContext(Dispatchers.Default) { parser.parseEpisode(url, html) }
-            cache[parsed.url] = parsed
+            cache.put(parsed.url, parsed)
             val existing = cacheDao.getEpisode(parsed.url)
             cacheDao.upsert(
                 parsed.toCachedEntity(
