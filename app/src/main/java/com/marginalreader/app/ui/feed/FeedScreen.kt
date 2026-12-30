@@ -52,6 +52,7 @@ import com.marginalreader.app.ui.components.MrHeader
 import com.marginalreader.app.ui.components.OverflowMenu
 import com.marginalreader.app.ui.components.rememberTopOrRefreshAction
 import com.marginalreader.app.ui.postlist.PostList
+import com.marginalreader.app.ui.theme.Merriweather
 import com.marginalreader.app.ui.theme.MrGreen
 
 @Composable
@@ -137,6 +138,7 @@ fun PostRow(
         Text(
             text = post.excerpt,
             style = MaterialTheme.typography.bodyMedium,
+            fontFamily = Merriweather,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,

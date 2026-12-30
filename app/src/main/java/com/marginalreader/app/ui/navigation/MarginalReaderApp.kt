@@ -1,6 +1,7 @@
 package com.marginalreader.app.ui.navigation
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -34,14 +35,13 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.marginalreader.app.data.remote.MrUrls
-import com.marginalreader.app.notifications.PendingOpenHolder
 import com.marginalreader.app.ui.about.AboutScreen
 import com.marginalreader.app.ui.conversation.ConversationDetailScreen
 import com.marginalreader.app.ui.conversation.ConversationsScreen
@@ -82,28 +82,27 @@ private val bottomTabs = listOf(
     BottomTab(Routes.SAVED, "Saved", Icons.Filled.Bookmark),
 )
 
+/**
+ * [startRoute] is the article or episode the app was opened to show, or null for the front
+ * page. Leaving a start route calls [onExit]: there is nothing of ours to go back to.
+ */
 @Composable
-fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
+fun MarginalReaderApp(startRoute: String?, onExit: () -> Unit) {
     val navController = rememberNavController()
-    val pendingOpen by pendingOpenHolder.pending.collectAsStateWithLifecycle()
-
-    LaunchedEffect(pendingOpen) {
-        pendingOpen?.let { open ->
-            when (open.type) {
-                "post" -> navController.navigate(Routes.post(open.url)) {
-                    launchSingleTop = true
-                }
-                "episode" -> navController.navigate(Routes.conversation(open.url)) {
-                    launchSingleTop = true
-                }
-            }
-            pendingOpenHolder.consume()
+    val onBack: () -> Unit = {
+        // Ignores a second tap while the first is still animating.
+        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+            if (navController.previousBackStackEntry == null) onExit() else navController.popBackStack()
         }
     }
 
+    // Android would only move a finished article to the background, and the app icon would
+    // then keep coming back to it. The NavHost's own handler runs first while it has a stack.
+    BackHandler(enabled = startRoute != null, onBack = onExit)
+
     NavHost(
         navController = navController,
-        startDestination = Routes.HOME,
+        startDestination = startRoute ?: Routes.HOME,
     ) {
         composable(Routes.HOME) {
             HomeTabs(
@@ -118,11 +117,11 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
             )
         }
         composable(Routes.ABOUT) {
-            AboutScreen(onBack = { navController.popBackStack() })
+            AboutScreen(onBack = onBack)
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = onBack,
             )
         }
         composable(
@@ -133,7 +132,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
             ),
         ) {
             PostListScreen(
-                onBack = { navController.popBackStack() },
+                onBack = onBack,
                 onOpenPost = { link -> navController.navigate(Routes.post(link)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
@@ -144,7 +143,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
             arguments = listOf(navArgument("link") { type = NavType.StringType }),
         ) {
             PostDetailScreen(
-                onBack = { navController.popBackStack() },
+                onBack = onBack,
                 onSearchPosts = { query -> navController.navigate(searchPostsRoute(query)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
@@ -156,7 +155,7 @@ fun MarginalReaderApp(pendingOpenHolder: PendingOpenHolder) {
         ) { entry ->
             ConversationDetailScreen(
                 url = Uri.decode(entry.arguments?.getString("url").orEmpty()),
-                onBack = { navController.popBackStack() },
+                onBack = onBack,
                 onSearchMr = { query -> navController.navigate(searchPostsRoute(query)) },
             )
         }

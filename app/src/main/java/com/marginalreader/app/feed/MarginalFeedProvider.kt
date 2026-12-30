@@ -227,8 +227,9 @@ class MarginalFeedProvider : ContentProvider() {
 
         private val FONTS = mapOf(
             "roboto_flex_regular.ttf" to R.font.roboto_flex_regular,
-            "open_sans_regular.ttf" to R.font.open_sans_regular,
-            "open_sans_semibold.ttf" to R.font.open_sans_semibold,
+            "roboto_flex_semibold.ttf" to R.font.roboto_flex_semibold,
+            "roboto_flex_extrabold.ttf" to R.font.roboto_flex_extrabold,
+            "merriweather_regular.ttf" to R.font.merriweather_regular,
         )
 
         // The theme's palettes. The light accent is a darker green, since the brand green is too pale to read on white.
@@ -240,11 +241,12 @@ class MarginalFeedProvider : ContentProvider() {
         /** The app's own look: MrHeader's masthead, the theme's type, and light unless the app is set to dark. */
         internal fun style(theme: ThemeMode): String = """{
             ${if (theme == ThemeMode.DARK) DARK else LIGHT},
-            "title_size": 19, "lead_title_size": 27, "body_size": 15, "hide_read": false,
+            "title_size": 19, "lead_title_size": 27, "body_size": 14, "hide_read": false,
             "fonts": {
-                "masthead": [{"file": "roboto_flex_regular.ttf"}],
-                "title": [{"file": "roboto_flex_regular.ttf"}],
-                "body": [{"file": "open_sans_regular.ttf"}, {"file": "open_sans_semibold.ttf", "weight": 600}]
+                "masthead": [{"file": "roboto_flex_regular.ttf"}, {"file": "roboto_flex_extrabold.ttf", "weight": 800}],
+                "title": [{"file": "roboto_flex_semibold.ttf", "weight": 600}],
+                "body": [{"file": "merriweather_regular.ttf"}],
+                "meta": [{"file": "roboto_flex_regular.ttf"}, {"file": "roboto_flex_semibold.ttf", "weight": 600}]
             },
             "masthead": {
                 "background": "#00C79F", "content": "#111111", "band": "#000000", "pinned": true, "show_subtitle": false,

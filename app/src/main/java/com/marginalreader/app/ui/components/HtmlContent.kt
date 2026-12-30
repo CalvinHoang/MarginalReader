@@ -95,7 +95,7 @@ fun RenderHtmlBlock(
             text = block.text.highlightMatches(highlightQuery, highlightColor),
             style = bodyStyle.copy(
                 fontFamily = RobotoFlex,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 fontSize = when (block.level) {
                     1 -> 24.sp
                     2 -> 22.sp

@@ -65,18 +65,18 @@ private val DarkColors = darkColorScheme(
 private val MrTypography = Typography().let { base ->
     base.copy(
         displaySmall = base.displaySmall.copy(fontFamily = RobotoFlex),
-        headlineLarge = base.headlineLarge.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.Bold),
-        headlineMedium = base.headlineMedium.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.Bold),
-        headlineSmall = base.headlineSmall.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.Bold),
+        headlineLarge = base.headlineLarge.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold),
+        headlineMedium = base.headlineMedium.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold),
+        headlineSmall = base.headlineSmall.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold),
         titleLarge = base.titleLarge.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold),
         titleMedium = base.titleMedium.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold),
         titleSmall = base.titleSmall.copy(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold),
         bodyLarge = base.bodyLarge.copy(fontFamily = OpenSans),
         bodyMedium = base.bodyMedium.copy(fontFamily = OpenSans),
         bodySmall = base.bodySmall.copy(fontFamily = OpenSans),
-        labelLarge = base.labelLarge.copy(fontFamily = OpenSans),
-        labelMedium = base.labelMedium.copy(fontFamily = OpenSans),
-        labelSmall = base.labelSmall.copy(fontFamily = OpenSans),
+        labelLarge = base.labelLarge.copy(fontFamily = RobotoFlex),
+        labelMedium = base.labelMedium.copy(fontFamily = RobotoFlex),
+        labelSmall = base.labelSmall.copy(fontFamily = RobotoFlex),
     )
 }
 

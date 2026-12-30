@@ -58,6 +58,7 @@ import com.marginalreader.app.ui.components.OverflowMenu
 import com.marginalreader.app.ui.feed.PostRow
 import com.marginalreader.app.ui.theme.MrGreen
 import com.marginalreader.app.ui.theme.MrInk
+import com.marginalreader.app.ui.theme.Merriweather
 import com.marginalreader.app.ui.theme.OpenSans
 import com.marginalreader.app.ui.theme.RobotoFlex
 
@@ -242,6 +243,7 @@ private fun SavedItemRow(
                 Text(
                     text = item.excerpt,
                     style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = Merriweather,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,

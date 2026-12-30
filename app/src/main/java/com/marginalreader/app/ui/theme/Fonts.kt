@@ -7,11 +7,15 @@ import androidx.compose.ui.text.font.FontWeight
 import com.marginalreader.app.R
 
 // The three families marginalrevolution.com uses:
-// Roboto Flex for headings/titles, Open Sans for UI text, Merriweather for post body.
+// Roboto Flex for headings, titles, bylines and buttons, Merriweather for posts, Open Sans for the rest.
 
-// Roboto Flex ships as a variable font only; heavier weights are synthesized from the base file.
+// Cut from the site's own variable font at the weights its stylesheet uses.
 val RobotoFlex = FontFamily(
+    Font(R.font.roboto_flex_light, FontWeight.Light),
     Font(R.font.roboto_flex_regular, FontWeight.Normal),
+    Font(R.font.roboto_flex_medium, FontWeight.Medium),
+    Font(R.font.roboto_flex_semibold, FontWeight.SemiBold),
+    Font(R.font.roboto_flex_extrabold, FontWeight.ExtraBold),
 )
 
 val OpenSans = FontFamily(
