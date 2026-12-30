@@ -67,10 +67,12 @@ class MainActivity : ComponentActivity() {
     /** Opens what [intent] names, if anything. */
     private fun openTarget(intent: Intent?): Boolean {
         if (intent == null) return false
-        val url = intent.getStringExtra(EXTRA_OPEN_URL)
-        val postId = intent.getLongExtra(EXTRA_OPEN_POST_ID, -1L)
+        val url = runCatching { intent.getStringExtra(EXTRA_OPEN_URL) }.getOrNull()
+        val openType = runCatching { intent.getStringExtra(EXTRA_OPEN_TYPE) }.getOrNull()
+        val postId = runCatching { intent.getLongExtra(EXTRA_OPEN_POST_ID, -1L) }.getOrDefault(-1L)
         when {
-            url != null && intent.getStringExtra(EXTRA_OPEN_TYPE) == OPEN_TYPE_EPISODE -> launchViewModel.openConversation(url)
+            url != null && !com.marginalreader.app.data.remote.ApprovedUrls.isApproved(url) -> return false
+            url != null && openType == OPEN_TYPE_EPISODE -> launchViewModel.openConversation(url)
             url != null -> launchViewModel.openPost(url)
             postId >= 0L -> launchViewModel.openPostId(postId)
             else -> return false

@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import java.util.concurrent.ConcurrentHashMap
+import android.util.LruCache
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,20 +26,20 @@ class FeedRepository @Inject constructor(
     private val parser: RssParser,
     private val feedCacheDao: FeedCacheDao,
 ) {
-    // Session cache so the detail screen can show a post without refetching the feed.
-    private val postCache = ConcurrentHashMap<String, Post>()
+    // Bounded session cache so the detail screen can show a post without unbounded memory growth.
+    private val postCache = LruCache<String, Post>(120)
 
     suspend fun fetchFeed(feedUrl: String, page: Int = 1): List<Post> {
         val xml = client.fetchString(MrUrls.paged(feedUrl, page))
         // Parsing a full feed page is heavy; keep it off the caller's (main) thread.
         val posts = withContext(Dispatchers.Default) { parser.parse(xml) }
-        posts.forEach { postCache[it.link] = it }
+        posts.forEach { postCache.put(it.link, it) }
         return posts
     }
 
     suspend fun loadCachedRecentFeed(): List<Post> =
         feedCacheDao.getRecentPosts().map { it.toPost() }.also { posts ->
-            posts.forEach { postCache.putIfAbsent(it.link, it) }
+            posts.forEach { if (postCache.get(it.link) == null) postCache.put(it.link, it) }
         }
 
     suspend fun lastFeedRefreshEpochMs(): Long? = feedCacheDao.lastCachedAt()
@@ -61,19 +61,19 @@ class FeedRepository @Inject constructor(
         client.pageExists(MrUrls.paged(feedUrl, page))
 
     fun cachedPost(link: String): Post? =
-        postCache[link] ?: postCache[MrUrls.canonical(link)]
+        postCache.get(link) ?: postCache.get(MrUrls.canonical(link))
 
     suspend fun persistedPost(link: String): Post? {
         val cached = feedCacheDao.getPost(link) ?: feedCacheDao.getPost(MrUrls.canonical(link))
-        return cached?.toPost()?.also { postCache.putIfAbsent(it.link, it) }
+        return cached?.toPost()?.also { if (postCache.get(it.link) == null) postCache.put(it.link, it) }
     }
 
     suspend fun fetchPost(link: String): Post {
         val canonical = MrUrls.canonical(link)
-        postCache[canonical]?.let { return it }
+        postCache.get(canonical)?.let { return it }
         val html = client.fetchString(canonical)
         return withContext(Dispatchers.Default) { parsePostPage(canonical, html) }.also {
-            postCache[it.link] = it
+            postCache.put(it.link, it)
         }
     }
 

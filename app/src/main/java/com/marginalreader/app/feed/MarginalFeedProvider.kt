@@ -58,6 +58,8 @@ class MarginalFeedProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
+    private val bulletsCache = android.util.LruCache<String, String>(64)
+
     override fun query(
         uri: Uri,
         projection: Array<out String>?,
@@ -66,6 +68,7 @@ class MarginalFeedProvider : ContentProvider() {
         sortOrder: String?,
     ): Cursor? {
         val ctx = context?.applicationContext ?: return null
+        FeedCallerAuth.requireAuthorizedCaller(ctx)
         val ep = EntryPointAccessors.fromApplication(ctx, MarginalFeedProviderEntryPoint::class.java)
         return when (matcher.match(uri)) {
             CODE_META -> queryMeta(ep)
@@ -121,6 +124,11 @@ class MarginalFeedProvider : ContentProvider() {
         for (post in page) {
             val canonical = MrUrls.canonical(post.link)
             val isSaved = post.link in savedIds || canonical in savedIds
+            val cacheKey = "$canonical#${post.contentHtml.hashCode()}"
+            val bullets = bulletsCache.get(cacheKey)
+                ?: numberedLinks(Jsoup.parse(post.contentHtml).text()).joinToString("\n").also {
+                    bulletsCache.put(cacheKey, it)
+                }
             cursor.addRow(
                 arrayOf<Any?>(
                     stablePostId(post.link),
@@ -132,7 +140,7 @@ class MarginalFeedProvider : ContentProvider() {
                     if (isSaved) 1 else 0,
                     if (canonical in readUrls) 1 else 0,
                     post.publishedAt?.format(sectionFormatter).orEmpty(),
-                    numberedLinks(Jsoup.parse(post.contentHtml).text()).joinToString("\n"),
+                    bullets,
                     post.commentCount,
                     MainActivity.EXTRA_OPEN_POST_ID,
                 ),
@@ -159,6 +167,8 @@ class MarginalFeedProvider : ContentProvider() {
 
     /** Serves the fonts [style] names, and nothing else. */
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        val ctx = context?.applicationContext ?: throw FileNotFoundException(uri.toString())
+        FeedCallerAuth.requireAuthorizedCaller(ctx)
         val font = FONTS[uri.lastPathSegment]
         if (matcher.match(uri) != CODE_FONT || mode != "r" || font == null) throw FileNotFoundException(uri.toString())
         val resources = context!!.resources

@@ -98,7 +98,10 @@ class NewContentScheduler @Inject constructor(
     }
 
     private fun networkConstraints(): Constraints =
-        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiresBatteryNotLow(true)
+            .build()
 
     private companion object {
         const val LEGACY_PERIODIC_WORK = "new-content-periodic"
