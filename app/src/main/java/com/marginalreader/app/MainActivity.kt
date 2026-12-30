@@ -1,6 +1,7 @@
 package com.marginalreader.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // A restored activity still has its old intent; its place is already saved.
         if (savedInstanceState == null) openTarget(intent)
+        updateRecentsScreenshot(launchViewModel.launch.value.let { it != null && it.route == null })
         enableEdgeToEdge()
         setContent {
             val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
@@ -46,11 +48,22 @@ class MainActivity : ComponentActivity() {
             MarginalReaderTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val launch by launchViewModel.launch.collectAsStateWithLifecycle()
+                    val allowRecentsScreenshot = launch != null && launch?.route == null
+                    LaunchedEffect(allowRecentsScreenshot) {
+                        updateRecentsScreenshot(allowRecentsScreenshot)
+                    }
                     launch.let {
                         if (it == null) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                         } else {
-                            key(it.serial) { MarginalReaderApp(startRoute = it.route, onExit = ::finish) }
+                            key(it.serial) {
+                                MarginalReaderApp(
+                                    startRoute = it.route,
+                                    onExit = {
+                                        if (it.route != null) finishAndRemoveTask() else finish()
+                                    },
+                                )
+                            }
                             LaunchedEffect(it) { if (it.missed) showMissed() }
                         }
                     }
@@ -62,6 +75,17 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!openTarget(intent)) launchViewModel.openFrontPage()
+        updateRecentsScreenshot(launchViewModel.launch.value.let { it != null && it.route == null })
+    }
+
+    /**
+     * Prevents Android from caching a screenshot of an externally opened article as a task
+     * snapshot, which would otherwise flash when the next article is tapped from Lunar Home.
+     */
+    private fun updateRecentsScreenshot(allow: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(allow)
+        }
     }
 
     /** Opens what [intent] names, if anything. */
