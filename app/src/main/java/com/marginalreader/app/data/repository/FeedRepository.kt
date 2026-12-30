@@ -1,5 +1,6 @@
 package com.marginalreader.app.data.repository
 
+import android.content.Context
 import com.marginalreader.app.data.local.FeedCacheDao
 import com.marginalreader.app.data.local.toCachedFeedEntity
 import com.marginalreader.app.data.local.toPost
@@ -7,6 +8,8 @@ import com.marginalreader.app.data.remote.MrClient
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.data.remote.RssParser
 import com.marginalreader.app.domain.model.Post
+import com.marginalreader.app.feed.MarginalFeedProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
@@ -18,6 +21,7 @@ import javax.inject.Singleton
 
 @Singleton
 class FeedRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val client: MrClient,
     private val parser: RssParser,
     private val feedCacheDao: FeedCacheDao,
@@ -40,7 +44,7 @@ class FeedRepository @Inject constructor(
 
     suspend fun lastFeedRefreshEpochMs(): Long? = feedCacheDao.lastCachedAt()
 
-    suspend fun persistRecentFeed(posts: List<Post>) {
+    suspend fun persistRecentFeed(posts: List<Post>, notifyFeedProvider: Boolean = true) {
         if (posts.isEmpty()) return
         val now = System.currentTimeMillis()
         val entities = posts
@@ -48,6 +52,9 @@ class FeedRepository @Inject constructor(
             .take(MAX_CACHED_FEED_POSTS)
             .mapIndexed { index, post -> post.toCachedFeedEntity(index, now) }
         feedCacheDao.replaceRecentPosts(entities)
+        if (notifyFeedProvider) {
+            MarginalFeedProvider.notifyChanged(context)
+        }
     }
 
     suspend fun pageExists(feedUrl: String, page: Int): Boolean =
