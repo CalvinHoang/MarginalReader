@@ -1,6 +1,5 @@
 package com.marginalreader.app.feed
 
-import com.marginalreader.app.domain.model.Post
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -24,17 +23,15 @@ class MarginalFeedProviderTest {
     }
 
     @Test
-    fun `formatPostSource prefers comment count then primary category`() {
-        assertEquals("42 comments", MarginalFeedProvider.formatPostSource(samplePost(commentCount = 42)))
-        assertEquals("1 comment", MarginalFeedProvider.formatPostSource(samplePost(commentCount = 1)))
+    fun `numberedLinks lists assorted links and leaves other posts alone`() {
         assertEquals(
-            "Economics",
-            MarginalFeedProvider.formatPostSource(samplePost(commentCount = 0, categories = listOf("Economics", "Books"))),
+            listOf("A visit to the Groypers?", "Born in 1990. Still here.", "Taxi prices."),
+            MarginalFeedProvider.numberedLinks("1. A visit to the Groypers? 2. Born in 1990. Still here. 3. Taxi prices. " +
+                "The post Tuesday assorted links appeared first on Marginal REVOLUTION."),
         )
-        assertEquals(
-            "",
-            MarginalFeedProvider.formatPostSource(samplePost(commentCount = null, categories = emptyList())),
-        )
+        assertEquals(6, MarginalFeedProvider.numberedLinks((1..9).joinToString(" ") { "$it. Link" }).size)
+        assertEquals(emptyList<String>(), MarginalFeedProvider.numberedLinks("Three reasons: 1. This 2. That 3. Other"))
+        assertEquals(emptyList<String>(), MarginalFeedProvider.numberedLinks("1. Only 2. Two"))
     }
 
     @Test
@@ -43,18 +40,4 @@ class MarginalFeedProviderTest {
         assertEquals("Latest posts", MarginalFeedProvider.formatMetaSubtitle(0L))
         assertTrue(MarginalFeedProvider.formatMetaSubtitle(1_700_000_000_000L).startsWith("Updated "))
     }
-
-    private fun samplePost(
-        commentCount: Int? = null,
-        categories: List<String> = emptyList(),
-    ) = Post(
-        link = "https://marginalrevolution.com/marginalrevolution/2026/12/test.html",
-        title = "Test",
-        author = "Tyler Cowen",
-        publishedAt = null,
-        categories = categories,
-        contentHtml = "",
-        excerpt = "",
-        commentCount = commentCount,
-    )
 }

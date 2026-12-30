@@ -9,11 +9,18 @@ import android.database.MatrixCursor
 import android.net.Uri
 import com.marginalreader.app.BuildConfig
 import com.marginalreader.app.MainActivity
+import com.marginalreader.app.R
+import com.marginalreader.app.data.preferences.ThemeMode
+import com.marginalreader.app.data.preferences.ThemePreferences
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.data.repository.FeedRepository
+import com.marginalreader.app.data.repository.ReadingStateRepository
 import com.marginalreader.app.data.repository.SavedRepository
 import com.marginalreader.app.domain.model.Post
 import com.marginalreader.app.domain.model.toShortDisplayString
+import org.jsoup.Jsoup
+import android.os.ParcelFileDescriptor
+import java.io.FileNotFoundException
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -31,18 +38,22 @@ import java.time.format.DateTimeFormatter
 interface MarginalFeedProviderEntryPoint {
     fun feedRepository(): FeedRepository
     fun savedRepository(): SavedRepository
+    fun readingStateRepository(): ReadingStateRepository
+    fun themePreferences(): ThemePreferences
 }
 
 /**
  * Read-only ContentProvider implementing the Lunar Home native reader feed contract.
- * Exposes masthead metadata (/meta) and latest Marginal Revolution posts (/posts)
- * without changing any in-app UI or behavior.
+ * Exposes masthead metadata and the page's look (/meta), the latest Marginal Revolution
+ * posts (/posts) and the fonts the look uses (/font/<file>). The look is decided here,
+ * not in the launcher; the contract is in lunar-home's docs/reader-feeds.md.
  */
 class MarginalFeedProvider : ContentProvider() {
 
     private val matcher = UriMatcher(UriMatcher.NO_MATCH).apply {
         addURI(AUTHORITY, PATH_META, CODE_META)
         addURI(AUTHORITY, PATH_POSTS, CODE_POSTS)
+        addURI(AUTHORITY, "$PATH_FONT/*", CODE_FONT)
     }
 
     override fun onCreate(): Boolean = true
@@ -68,14 +79,14 @@ class MarginalFeedProvider : ContentProvider() {
     }
 
     private fun queryMeta(ep: MarginalFeedProviderEntryPoint): Cursor {
-        val cursor = MatrixCursor(arrayOf("title", "subtitle", "accent_color", "accent_on_color"))
+        val cursor = MatrixCursor(arrayOf("title", "subtitle", "accent_color", "accent_on_color", "style"))
         val subtitle = runCatching {
             runBlocking {
                 val lastRefresh = ep.feedRepository().lastFeedRefreshEpochMs()
                 formatMetaSubtitle(lastRefresh)
             }
         }.getOrDefault("Latest posts")
-        cursor.addRow(arrayOf<Any?>(MASTHEAD_TITLE, subtitle, ACCENT_COLOR, ACCENT_ON_COLOR))
+        cursor.addRow(arrayOf<Any?>(MASTHEAD_TITLE, subtitle, ACCENT_COLOR, ACCENT_ON_COLOR, style(ep.themePreferences().themeMode.value)))
         return cursor
     }
 
@@ -89,11 +100,18 @@ class MarginalFeedProvider : ContentProvider() {
                 "source",
                 "published_label",
                 "is_saved",
+                "is_read",
+                "section",
+                "bullets",
+                "comment_count",
                 "open_extra_key",
             ),
         )
         val savedIds = runCatching {
             runBlocking { ep.savedRepository().observeSavedIds().first() }
+        }.getOrDefault(emptySet())
+        val readUrls = runCatching {
+            runBlocking { ep.readingStateRepository().observeReadUrls().first() }
         }.getOrDefault(emptySet())
         val posts = runCatching {
             runBlocking { loadRecentPosts(ep.feedRepository()) }
@@ -109,9 +127,13 @@ class MarginalFeedProvider : ContentProvider() {
                     post.title,
                     post.excerpt,
                     post.author,
-                    formatPostSource(post),
+                    post.categories.firstOrNull { it != "Uncategorized" }.orEmpty(),
                     post.publishedAt?.toShortDisplayString().orEmpty(),
                     if (isSaved) 1 else 0,
+                    if (canonical in readUrls) 1 else 0,
+                    post.publishedAt?.format(sectionFormatter).orEmpty(),
+                    numberedLinks(Jsoup.parse(post.contentHtml).text()).joinToString("\n"),
+                    post.commentCount,
                     MainActivity.EXTRA_OPEN_POST_ID,
                 ),
             )
@@ -135,9 +157,24 @@ class MarginalFeedProvider : ContentProvider() {
         return cached
     }
 
+    /** Serves the fonts [style] names, and nothing else. */
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        val font = FONTS[uri.lastPathSegment]
+        if (matcher.match(uri) != CODE_FONT || mode != "r" || font == null) throw FileNotFoundException(uri.toString())
+        val resources = context!!.resources
+        return openPipeHelper(uri, "font/ttf", null, font) { output, _, _, _, id ->
+            runCatching {
+                ParcelFileDescriptor.AutoCloseOutputStream(output).use { out ->
+                    resources.openRawResource(id!!).use { it.copyTo(out) }
+                }
+            }
+        }
+    }
+
     override fun getType(uri: Uri): String? = when (matcher.match(uri)) {
         CODE_META -> "vnd.android.cursor.item/vnd.$AUTHORITY.meta"
         CODE_POSTS -> "vnd.android.cursor.dir/vnd.$AUTHORITY.posts"
+        CODE_FONT -> "font/ttf"
         else -> null
     }
 
@@ -158,11 +195,13 @@ class MarginalFeedProvider : ContentProvider() {
         const val AUTHORITY = "${BuildConfig.APPLICATION_ID}.lunarfeed"
         const val PATH_META = "meta"
         const val PATH_POSTS = "posts"
+        const val PATH_FONT = "font"
         val POSTS_URI: Uri
             get() = Uri.parse("content://$AUTHORITY/$PATH_POSTS")
 
         private const val CODE_META = 1
         private const val CODE_POSTS = 2
+        private const val CODE_FONT = 3
         private const val DEFAULT_LIMIT = 30
         private const val REFRESH_STALE_MS = 10L * 60L * 1000L
 
@@ -184,14 +223,59 @@ class MarginalFeedProvider : ContentProvider() {
             return raw and Long.MAX_VALUE
         }
 
-        internal fun formatPostSource(post: Post): String {
-            val count = post.commentCount
-            return when {
-                count != null && count > 0 -> if (count == 1) "1 comment" else "$count comments"
-                post.categories.isNotEmpty() -> post.categories.first()
-                else -> ""
+        private val sectionFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d MMMM")
+
+        private val FONTS = mapOf(
+            "roboto_flex_regular.ttf" to R.font.roboto_flex_regular,
+            "roboto_flex_semibold.ttf" to R.font.roboto_flex_semibold,
+            "roboto_flex_extrabold.ttf" to R.font.roboto_flex_extrabold,
+            "merriweather_regular.ttf" to R.font.merriweather_regular,
+        )
+
+        // The theme's palettes. The light accent is a darker green, since the brand green is too pale to read on white.
+        private const val LIGHT =
+            """"background": "#FFFFFF", "text": "#111111", "muted": "#666666", "accent": "#007A62", "divider": "#E7E7E7""""
+        private const val DARK =
+            """"background": "#101312", "text": "#E8E6E1", "muted": "#A9AFAB", "accent": "#00C79F", "divider": "#2A2F2D""""
+
+        /** The app's own look: MrHeader's masthead, the theme's type, and light unless the app is set to dark. */
+        internal fun style(theme: ThemeMode): String = """{
+            ${if (theme == ThemeMode.DARK) DARK else LIGHT},
+            "title_size": 19, "lead_title_size": 27, "body_size": 14, "hide_read": false,
+            "fonts": {
+                "masthead": [{"file": "roboto_flex_regular.ttf"}, {"file": "roboto_flex_extrabold.ttf", "weight": 800}],
+                "title": [{"file": "roboto_flex_semibold.ttf", "weight": 600}],
+                "body": [{"file": "merriweather_regular.ttf"}],
+                "meta": [{"file": "roboto_flex_regular.ttf"}, {"file": "roboto_flex_semibold.ttf", "weight": 600}]
+            },
+            "masthead": {
+                "background": "#00C79F", "content": "#111111", "band": "#000000", "pinned": true, "show_subtitle": false,
+                "parts": [{"text": "MARGINAL"}, {"text": "REVOLUTION", "weight": 800}]
             }
+        }"""
+
+        /**
+         * The first few items of an "assorted links" post ("1. First 2. Second 3. ..."). Empty
+         * unless the text opens with 1 and has at least three.
+         */
+        internal fun numberedLinks(postText: String): List<String> {
+            val text = postText.replace(feedFooter, "")
+            if (!text.startsWith("1. ")) return emptyList()
+            val starts = mutableListOf<IntRange>()
+            for (match in linkNumber.findAll(text)) {
+                if (match.groupValues[1].toInt() == starts.size + 1) starts += match.range
+            }
+            if (starts.size < 3) return emptyList()
+            return starts.mapIndexed { i, range ->
+                text.substring(range.last + 1, starts.getOrNull(i + 1)?.first ?: text.length).trim().take(MAX_LINK_CHARS)
+            }.take(MAX_LINKS)
         }
+
+        private val linkNumber = Regex("""(?:^|\s)(\d{1,2})\.\s+""")
+        /** WordPress ends every post in the feed with "The post <title> appeared first on <site>." */
+        private val feedFooter = Regex("""\s*The post .{1,200} appeared first on [^.]{1,60}\.?\s*$""")
+        private const val MAX_LINKS = 6
+        private const val MAX_LINK_CHARS = 160
 
         internal fun formatMetaSubtitle(lastRefreshEpochMs: Long?): String {
             if (lastRefreshEpochMs == null || lastRefreshEpochMs <= 0L) return "Latest posts"
