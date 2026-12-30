@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // A restored activity still has its old intent; its place is already saved.
         if (savedInstanceState == null) openTarget(intent)
-        updateRecentsScreenshot(launchViewModel.launch.value.let { it != null && it.route == null })
+        updateExternalLaunchChrome(launchViewModel.launch.value.let { it == null || it.route != null })
         enableEdgeToEdge()
         setContent {
             val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
@@ -48,9 +48,9 @@ class MainActivity : ComponentActivity() {
             MarginalReaderTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val launch by launchViewModel.launch.collectAsStateWithLifecycle()
-                    val allowRecentsScreenshot = launch != null && launch?.route == null
-                    LaunchedEffect(allowRecentsScreenshot) {
-                        updateRecentsScreenshot(allowRecentsScreenshot)
+                    val isExternalLaunch = launch == null || launch?.route != null
+                    LaunchedEffect(isExternalLaunch) {
+                        updateExternalLaunchChrome(isExternalLaunch)
                     }
                     launch.let {
                         if (it == null) {
@@ -75,16 +75,28 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!openTarget(intent)) launchViewModel.openFrontPage()
-        updateRecentsScreenshot(launchViewModel.launch.value.let { it != null && it.route == null })
+        updateExternalLaunchChrome(launchViewModel.launch.value.let { it == null || it.route != null })
     }
 
     /**
-     * Prevents Android from caching a screenshot of an externally opened article as a task
-     * snapshot, which would otherwise flash when the next article is tapped from Lunar Home.
+     * Configures system chrome for externally opened articles: disables recents task snapshots
+     * (so the previous article never flashes on the next tap) and uses a shrink-and-fade close
+     * transition instead of a sideways slide when returning to an opaque launcher reader page.
      */
-    private fun updateRecentsScreenshot(allow: Boolean) {
+    private fun updateExternalLaunchChrome(isExternal: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            setRecentsScreenshotEnabled(allow)
+            setRecentsScreenshotEnabled(!isExternal)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (isExternal) {
+                overrideActivityTransition(
+                    OVERRIDE_TRANSITION_CLOSE,
+                    R.anim.article_close_enter,
+                    R.anim.article_close_exit,
+                )
+            } else {
+                clearOverrideActivityTransition(OVERRIDE_TRANSITION_CLOSE)
+            }
         }
     }
 
