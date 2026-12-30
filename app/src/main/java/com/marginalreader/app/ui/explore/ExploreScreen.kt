@@ -75,24 +75,42 @@ import com.marginalreader.app.ui.theme.RobotoFlex
 import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
 
+import com.marginalreader.app.data.remote.MrUrls
+import com.marginalreader.app.domain.model.Post
+import com.marginalreader.app.ui.feed.PostActionSheet
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ExploreScreen(
     onSearch: (String) -> Unit,
     onOpenCategory: (label: String, slug: String) -> Unit,
     onOpenPost: (String) -> Unit,
-    onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    scrollToTopSignal: Int = 0,
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val categories by viewModel.categoryState.collectAsStateWithLifecycle()
+    val readUrls by viewModel.readUrls.collectAsStateWithLifecycle()
+    val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
     val topPostsListState = rememberLazyListState()
     val randomListState = rememberLazyListState()
     val commentsListState = rememberLazyListState()
     val tabs = listOf("Top Posts", "Random", "Comments")
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
+    var actionPost by remember { mutableStateOf<Post?>(null) }
+
+    LaunchedEffect(scrollToTopSignal) {
+        if (scrollToTopSignal > 0) {
+            when (pagerState.currentPage) {
+                0 -> topPostsListState.animateScrollToItem(0)
+                1 -> randomListState.animateScrollToItem(0)
+                2 -> commentsListState.animateScrollToItem(0)
+            }
+        }
+    }
+
     val tabActions = listOf(
         rememberTopOrRefreshAction(topPostsListState, viewModel.topPosts::refresh),
         rememberTopOrRefreshAction(randomListState, viewModel.archive::refresh),
@@ -107,7 +125,6 @@ fun ExploreScreen(
                 contentColor = MrInk,
                 actions = {
                     OverflowMenu(
-                        onOpenSaved = onOpenSaved,
                         onOpenSettings = onOpenSettings,
                         onOpenAbout = onOpenAbout,
                     )
@@ -159,12 +176,18 @@ fun ExploreScreen(
                     0 -> TopPostsPage(
                         viewModel = viewModel,
                         listState = topPostsListState,
+                        readUrls = readUrls,
+                        savedIds = savedIds,
                         onOpenPost = onOpenPost,
+                        onLongClickPost = { actionPost = it },
                     )
                     1 -> RandomPostsPage(
                         viewModel = viewModel,
                         listState = randomListState,
+                        readUrls = readUrls,
+                        savedIds = savedIds,
                         onOpenPost = onOpenPost,
+                        onLongClickPost = { actionPost = it },
                     )
                     2 -> TopCommentsPage(
                         viewModel = viewModel,
@@ -175,22 +198,40 @@ fun ExploreScreen(
             }
         }
     }
+
+    actionPost?.let { post ->
+        val canonical = MrUrls.canonical(post.link)
+        PostActionSheet(
+            post = post,
+            isSaved = post.link in savedIds || canonical in savedIds,
+            isRead = canonical in readUrls,
+            onToggleSave = { viewModel.toggleSaved(post) },
+            onToggleRead = { viewModel.setRead(post.link, canonical !in readUrls) },
+            onDismiss = { actionPost = null },
+        )
+    }
 }
 
 @Composable
 private fun TopPostsPage(
     viewModel: ExploreViewModel,
     listState: LazyListState,
+    readUrls: Set<String>,
+    savedIds: Set<String>,
     onOpenPost: (String) -> Unit,
+    onLongClickPost: (Post) -> Unit,
 ) {
     val topPosts by viewModel.topPosts.state.collectAsStateWithLifecycle()
     PostList(
         state = topPosts,
         listState = listState,
+        readUrls = readUrls,
+        savedIds = savedIds,
         onOpenPost = { link ->
-            viewModel.rememberTopPostsDeck()
+            viewModel.rememberTopPostsDeck(link)
             onOpenPost(link)
         },
+        onLongClickPost = onLongClickPost,
         onLoadMore = viewModel.topPosts::loadNext,
         onRetryInitial = viewModel.topPosts::refresh,
         emptyMessage = "No high-comment posts found yet.",
@@ -242,7 +283,10 @@ private fun CategoryCard(
 private fun RandomPostsPage(
     viewModel: ExploreViewModel,
     listState: LazyListState,
+    readUrls: Set<String>,
+    savedIds: Set<String>,
     onOpenPost: (String) -> Unit,
+    onLongClickPost: (Post) -> Unit,
 ) {
     val archive by viewModel.archive.state.collectAsStateWithLifecycle()
 
@@ -274,12 +318,16 @@ private fun RandomPostsPage(
                 }
                 else -> {
                     items(archive.posts, key = { it.link }) { post ->
+                        val canonical = MrUrls.canonical(post.link)
                         PostRow(
                             post = post,
+                            isRead = canonical in readUrls,
+                            isSaved = post.link in savedIds || canonical in savedIds,
                             onClick = {
-                                viewModel.rememberArchiveDeck()
+                                viewModel.rememberArchiveDeck(post.link)
                                 onOpenPost(post.link)
                             },
+                            onLongClick = { onLongClickPost(post) },
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
@@ -314,7 +362,7 @@ private fun TopCommentsPage(
                         FeaturedCommentRow(
                             item = item,
                             onClick = {
-                                viewModel.rememberTopCommentsDeck()
+                                viewModel.rememberTopCommentsDeck(item.post.link)
                                 onOpenPost(item.post.link)
                             },
                         )

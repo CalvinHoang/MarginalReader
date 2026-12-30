@@ -26,6 +26,7 @@ internal object SavedItemsExporter {
         file.bufferedWriter().use { writer ->
             writer.appendLine("{")
             writer.appendLine("  \"app\": \"Marginal Reader\",")
+            writer.appendLine("  \"schemaVersion\": $SCHEMA_VERSION,")
             writer.appendLine("  \"exportedAtEpochMs\": ${System.currentTimeMillis()},")
             writer.appendLine("  \"items\": [")
 
@@ -55,6 +56,8 @@ internal object SavedItemsExporter {
         return itemCount
     }
 
+    const val SCHEMA_VERSION = 2
+
     private fun SavedItem.toExportJson(): JsonObject = buildJsonObject {
         put("id", id)
         put("type", type.name)
@@ -64,7 +67,8 @@ internal object SavedItemsExporter {
         put("parentTitle", parentTitle)
         put("excerpt", excerpt)
         put("savedAtEpochMs", savedAtEpochMs)
-        put("contentHtml", post?.contentHtml.orEmpty())
+        put("contentHtml", contentHtml.ifBlank { post?.contentHtml.orEmpty() })
+        put("publishedEpochMs", publishedEpochMs ?: post?.publishedAt?.toInstant()?.toEpochMilli())
         put("publishedAt", post?.publishedAt?.toString())
         put("categories", post?.categories?.joinToString("|").orEmpty())
         put("commentCount", post?.commentCount)

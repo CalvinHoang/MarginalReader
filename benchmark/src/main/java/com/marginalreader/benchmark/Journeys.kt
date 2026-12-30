@@ -21,9 +21,7 @@ fun MacrobenchmarkScope.scrollFeed() {
 
 /** Opens the Explore bottom tab and lets its lists settle. */
 fun MacrobenchmarkScope.openExplore() {
-    val w = device.displayWidth
-    val h = device.displayHeight
-    device.click(w / 2, (h * 0.93).toInt())
+    device.wait(Until.findObject(By.desc("Explore")), UI_TIMEOUT_MS)?.click()
     device.wait(Until.hasObject(By.text("Top Posts")), UI_TIMEOUT_MS)
     device.waitForIdle()
 }

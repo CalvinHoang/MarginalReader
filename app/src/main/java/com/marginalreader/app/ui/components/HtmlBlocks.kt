@@ -37,6 +37,34 @@ fun parseHtmlBlocks(html: String, linkColor: Color): List<HtmlBlock> {
     return blocks.filterNot { it is HtmlBlock.Paragraph && it.text.text.isBlank() }
 }
 
+/** Extracts searchable plain text from a parsed [HtmlBlock]. */
+fun HtmlBlock.plainText(): String = when (this) {
+    is HtmlBlock.Paragraph -> text.text
+    is HtmlBlock.Heading -> text.text
+    is HtmlBlock.Quote -> blocks.joinToString("\n") { it.plainText() }
+    is HtmlBlock.ListBlock -> items.joinToString("\n") { it.text }
+    is HtmlBlock.Image -> alt
+    is HtmlBlock.Embed -> url
+    HtmlBlock.Rule -> ""
+}
+
+/** Applies a subtle highlight background span over case-insensitive occurrences of [query]. */
+fun AnnotatedString.highlightMatches(query: String, highlightColor: Color): AnnotatedString {
+    val needle = query.trim()
+    if (needle.isEmpty()) return this
+    val source = text
+    var startIndex = source.indexOf(needle, startIndex = 0, ignoreCase = true)
+    if (startIndex < 0) return this
+    return buildAnnotatedString {
+        append(this@highlightMatches)
+        while (startIndex >= 0) {
+            val endIndex = startIndex + needle.length
+            addStyle(SpanStyle(background = highlightColor), startIndex, endIndex)
+            startIndex = source.indexOf(needle, startIndex = endIndex, ignoreCase = true)
+        }
+    }
+}
+
 private val headingRegex = Regex("h[1-6]")
 
 private fun parseNode(node: Node, blocks: MutableList<HtmlBlock>, linkColor: Color) {

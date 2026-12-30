@@ -39,6 +39,15 @@
         </provider>
 
         <provider
+            android:name=".feed.MarginalFeedProvider"
+            android:authorities="${applicationId}.lunarfeed"
+            android:exported="true">
+            <meta-data
+                android:name="com.personal.lunarhome.FEED_PROVIDER"
+                android:value="true" />
+        </provider>
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"

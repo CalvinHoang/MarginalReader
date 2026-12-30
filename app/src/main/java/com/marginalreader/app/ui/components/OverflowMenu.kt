@@ -2,7 +2,6 @@ package com.marginalreader.app.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInBrowser
@@ -23,11 +22,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 private const val MR_URL = "https://marginalrevolution.com"
 private const val CWT_URL = "https://conversationswithtyler.com"
 
-/** App destinations and source links; preferences live in Settings. */
+/** App utilities and source links; Saved lives in bottom navigation. */
 @Composable
 fun OverflowMenu(
     tint: Color = Color.Black,
-    onOpenSaved: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     onOpenAbout: (() -> Unit)? = null,
 ) {
@@ -44,13 +42,6 @@ fun OverflowMenu(
             Icon(Icons.Filled.MoreVert, contentDescription = "Menu", tint = tint)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            onOpenSaved?.let {
-                DropdownMenuItem(
-                    text = { Text("Saved") },
-                    onClick = { closeAnd(it) },
-                    leadingIcon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
-                )
-            }
             onOpenSettings?.let {
                 DropdownMenuItem(
                     text = { Text("Settings") },

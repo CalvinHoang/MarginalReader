@@ -1,9 +1,15 @@
 package com.marginalreader.app.data.repository
 
+import android.content.Context
+import com.marginalreader.app.data.local.FeedCacheDao
+import com.marginalreader.app.data.local.toCachedFeedEntity
+import com.marginalreader.app.data.local.toPost
 import com.marginalreader.app.data.remote.MrClient
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.data.remote.RssParser
 import com.marginalreader.app.domain.model.Post
+import com.marginalreader.app.feed.MarginalFeedProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
@@ -15,8 +21,10 @@ import javax.inject.Singleton
 
 @Singleton
 class FeedRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val client: MrClient,
     private val parser: RssParser,
+    private val feedCacheDao: FeedCacheDao,
 ) {
     // Session cache so the detail screen can show a post without refetching the feed.
     private val postCache = ConcurrentHashMap<String, Post>()
@@ -29,10 +37,36 @@ class FeedRepository @Inject constructor(
         return posts
     }
 
+    suspend fun loadCachedRecentFeed(): List<Post> =
+        feedCacheDao.getRecentPosts().map { it.toPost() }.also { posts ->
+            posts.forEach { postCache.putIfAbsent(it.link, it) }
+        }
+
+    suspend fun lastFeedRefreshEpochMs(): Long? = feedCacheDao.lastCachedAt()
+
+    suspend fun persistRecentFeed(posts: List<Post>, notifyFeedProvider: Boolean = true) {
+        if (posts.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val entities = posts
+            .distinctBy { it.link }
+            .take(MAX_CACHED_FEED_POSTS)
+            .mapIndexed { index, post -> post.toCachedFeedEntity(index, now) }
+        feedCacheDao.replaceRecentPosts(entities)
+        if (notifyFeedProvider) {
+            MarginalFeedProvider.notifyChanged(context)
+        }
+    }
+
     suspend fun pageExists(feedUrl: String, page: Int): Boolean =
         client.pageExists(MrUrls.paged(feedUrl, page))
 
-    fun cachedPost(link: String): Post? = postCache[link]
+    fun cachedPost(link: String): Post? =
+        postCache[link] ?: postCache[MrUrls.canonical(link)]
+
+    suspend fun persistedPost(link: String): Post? {
+        val cached = feedCacheDao.getPost(link) ?: feedCacheDao.getPost(MrUrls.canonical(link))
+        return cached?.toPost()?.also { postCache.putIfAbsent(it.link, it) }
+    }
 
     suspend fun fetchPost(link: String): Post {
         val canonical = MrUrls.canonical(link)
@@ -83,5 +117,9 @@ class FeedRepository @Inject constructor(
     private fun buildExcerpt(html: String): String {
         val text = Jsoup.parse(html).text()
         return if (text.length <= 240) text else text.take(240).substringBeforeLast(' ') + "..."
+    }
+
+    private companion object {
+        const val MAX_CACHED_FEED_POSTS = 100
     }
 }

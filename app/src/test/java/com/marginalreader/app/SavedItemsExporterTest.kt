@@ -29,6 +29,7 @@ class SavedItemsExporterTest {
 
             val root = Json.parseToJsonElement(file.readText()).jsonObject
             assertEquals(121, written)
+            assertEquals(SavedItemsExporter.SCHEMA_VERSION, root.getValue("schemaVersion").jsonPrimitive.content.toInt())
             assertEquals(121, root.getValue("itemCount").jsonPrimitive.content.toInt())
             assertEquals(121, root.getValue("items").jsonArray.size)
             assertEquals(listOf(0, 50, 100), requests.map { it.second })
@@ -54,6 +55,45 @@ class SavedItemsExporterTest {
         }
     }
 
+    @Test
+    fun `exports full HTML body for saved comments and round trips through importer`() = runBlocking {
+        val commentItem = SavedItem(
+            id = "https://marginalrevolution.com/post-1#comment-42",
+            type = SavedItemType.COMMENT,
+            sourceLink = "https://marginalrevolution.com/post-1",
+            title = "Jane Doe",
+            author = "Jane Doe",
+            parentTitle = "Interesting Post",
+            excerpt = "Full comment body",
+            contentHtml = "<p>Full comment body with <em>emphasis</em>.</p>",
+            publishedEpochMs = 1_700_000_000_000L,
+            post = null,
+            savedAtEpochMs = 1_700_000_100_000L,
+        )
+        val file = File.createTempFile("marginal-reader-comment-export", ".json")
+
+        try {
+            SavedItemsExporter.write(file) { _, offset ->
+                if (offset == 0) listOf(commentItem) else emptyList()
+            }
+            val raw = file.readText()
+            val root = Json.parseToJsonElement(raw).jsonObject
+            val exported = root.getValue("items").jsonArray.single().jsonObject
+            assertEquals("<p>Full comment body with <em>emphasis</em>.</p>", exported.getValue("contentHtml").jsonPrimitive.content)
+
+            val parsed = SavedItemsImporter.parse(raw)
+            assertEquals(0, parsed.failed)
+            val entity = parsed.items.single()
+            assertEquals(commentItem.id, entity.id)
+            assertEquals("COMMENT", entity.type)
+            assertEquals(commentItem.contentHtml, entity.contentHtml)
+            assertEquals(commentItem.parentTitle, entity.parentTitle)
+            assertEquals(commentItem.publishedEpochMs, entity.publishedEpochMs)
+        } finally {
+            file.delete()
+        }
+    }
+
     private fun savedItem(index: Int): SavedItem {
         val post = Post(
             link = "https://example.com/post-$index",
@@ -73,6 +113,7 @@ class SavedItemsExporterTest {
             author = post.author,
             parentTitle = "",
             excerpt = post.excerpt,
+            contentHtml = post.contentHtml,
             post = post,
             savedAtEpochMs = index.toLong(),
         )

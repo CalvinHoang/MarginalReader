@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
@@ -51,6 +51,7 @@ fun HtmlContent(
     fontSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     lineHeight: androidx.compose.ui.unit.TextUnit = 27.sp,
     selectable: Boolean = false,
+    highlightQuery: String = "",
 ) {
     val linkColor = MaterialTheme.colorScheme.tertiary
     val blocks = remember(html, linkColor) { parseHtmlBlocks(html, linkColor) }
@@ -62,7 +63,13 @@ fun HtmlContent(
     )
     val content: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            blocks.forEach { block -> RenderBlock(block, bodyStyle) }
+            blocks.forEach { block ->
+                RenderHtmlBlock(
+                    block = block,
+                    bodyStyle = bodyStyle,
+                    highlightQuery = highlightQuery,
+                )
+            }
         }
     }
     if (selectable) {
@@ -73,11 +80,19 @@ fun HtmlContent(
 }
 
 @Composable
-private fun RenderBlock(block: HtmlBlock, bodyStyle: TextStyle) {
+fun RenderHtmlBlock(
+    block: HtmlBlock,
+    bodyStyle: TextStyle,
+    highlightQuery: String = "",
+) {
+    val highlightColor = MaterialTheme.colorScheme.primaryContainer
     when (block) {
-        is HtmlBlock.Paragraph -> LinkedText(block.text, bodyStyle)
+        is HtmlBlock.Paragraph -> LinkedText(
+            text = block.text.highlightMatches(highlightQuery, highlightColor),
+            style = bodyStyle,
+        )
         is HtmlBlock.Heading -> LinkedText(
-            text = block.text,
+            text = block.text.highlightMatches(highlightQuery, highlightColor),
             style = bodyStyle.copy(
                 fontFamily = RobotoFlex,
                 fontWeight = FontWeight.Bold,
@@ -103,7 +118,13 @@ private fun RenderBlock(block: HtmlBlock, bodyStyle: TextStyle) {
                 Modifier.padding(start = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                block.blocks.forEach { RenderBlock(it, bodyStyle) }
+                block.blocks.forEach {
+                    RenderHtmlBlock(
+                        block = it,
+                        bodyStyle = bodyStyle,
+                        highlightQuery = highlightQuery,
+                    )
+                }
             }
         }
         is HtmlBlock.ListBlock -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -114,7 +135,10 @@ private fun RenderBlock(block: HtmlBlock, bodyStyle: TextStyle) {
                         style = bodyStyle,
                         modifier = Modifier.padding(end = 10.dp),
                     )
-                    LinkedText(item, bodyStyle)
+                    LinkedText(
+                        text = item.highlightMatches(highlightQuery, highlightColor),
+                        style = bodyStyle,
+                    )
                 }
             }
         }

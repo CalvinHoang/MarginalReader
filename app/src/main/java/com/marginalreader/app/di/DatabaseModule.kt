@@ -3,8 +3,11 @@ package com.marginalreader.app.di
 import android.content.Context
 import androidx.room.Room
 import androidx.room.migration.Migration
+import com.marginalreader.app.data.local.ConversationCacheDao
 import com.marginalreader.app.data.local.ExploreDao
+import com.marginalreader.app.data.local.FeedCacheDao
 import com.marginalreader.app.data.local.MrDatabase
+import com.marginalreader.app.data.local.ReadingStateDao
 import com.marginalreader.app.data.local.SavedPostDao
 import dagger.Module
 import dagger.Provides
@@ -18,7 +21,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
-    private val migration2To3 = object : Migration(2, 3) {
+    internal val migration2To3 = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
@@ -55,7 +58,7 @@ object DatabaseModule {
         }
     }
 
-    private val migration3To4 = object : Migration(3, 4) {
+    internal val migration3To4 = object : Migration(3, 4) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
@@ -105,14 +108,62 @@ object DatabaseModule {
         }
     }
 
+    internal val migration4To5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `cached_feed_posts` (
+                    `link` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `author` TEXT NOT NULL,
+                    `publishedEpochMs` INTEGER,
+                    `categoriesCsv` TEXT NOT NULL,
+                    `contentHtml` TEXT NOT NULL,
+                    `excerpt` TEXT NOT NULL,
+                    `commentCount` INTEGER,
+                    `position` INTEGER NOT NULL,
+                    `cachedAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`link`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `cached_conversations` (
+                    `url` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `guest` TEXT NOT NULL,
+                    `episodeNumber` INTEGER,
+                    `dateText` TEXT NOT NULL,
+                    `description` TEXT NOT NULL,
+                    `transcriptHtml` TEXT NOT NULL,
+                    `youtubeUrl` TEXT,
+                    `position` INTEGER NOT NULL,
+                    `cachedAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`url`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `reading_state` (
+                    `canonicalUrl` TEXT NOT NULL,
+                    `isRead` INTEGER NOT NULL,
+                    `lastOpenedEpochMs` INTEGER NOT NULL,
+                    `scrollIndex` INTEGER NOT NULL,
+                    `scrollOffsetPx` INTEGER NOT NULL,
+                    PRIMARY KEY(`canonicalUrl`)
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): MrDatabase =
         Room.databaseBuilder(context, MrDatabase::class.java, "marginalreader.db")
-            .addMigrations(migration2To3, migration3To4)
-            // Dev installs exist from v1 (which had a saved_views table); saved posts
-            // are refetchable, so a destructive rebuild beats writing migrations now.
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            .addMigrations(migration2To3, migration3To4, migration4To5)
             .build()
 
     @Provides
@@ -120,4 +171,13 @@ object DatabaseModule {
 
     @Provides
     fun provideExploreDao(db: MrDatabase): ExploreDao = db.exploreDao()
+
+    @Provides
+    fun provideFeedCacheDao(db: MrDatabase): FeedCacheDao = db.feedCacheDao()
+
+    @Provides
+    fun provideConversationCacheDao(db: MrDatabase): ConversationCacheDao = db.conversationCacheDao()
+
+    @Provides
+    fun provideReadingStateDao(db: MrDatabase): ReadingStateDao = db.readingStateDao()
 }

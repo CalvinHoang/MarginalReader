@@ -1,5 +1,6 @@
 package com.marginalreader.app.domain.model
 
+import com.marginalreader.app.data.remote.CwtUrls
 import org.jsoup.Jsoup
 
 enum class SavedItemType {
@@ -16,9 +17,15 @@ data class SavedItem(
     val author: String,
     val parentTitle: String,
     val excerpt: String,
+    val contentHtml: String = "",
+    val publishedEpochMs: Long? = null,
     val post: Post?,
     val savedAtEpochMs: Long,
-)
+) {
+    /** True when this saved item links directly to a conversationswithtyler.com episode page. */
+    val isCwtEpisode: Boolean
+        get() = sourceLink.startsWith(CwtUrls.BASE, ignoreCase = true)
+}
 
 fun Post.conversationIntervieweeName(): String? {
     val normalizedTitle = title.replace(Regex("\\s+"), " ").trim()

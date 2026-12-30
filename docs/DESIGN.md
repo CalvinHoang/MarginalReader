@@ -58,23 +58,24 @@ Both light and dark color schemes are defined against the MR palette; the brand 
 
 ## Interaction rules
 
-- **Detail screens are selection-first; list screens are tap-first.** Post bodies, comment bodies, and transcripts are selectable and copyable. Feed and list rows are optimized for tapping and are not wrapped in selection containers.
-- **Bottom navigation is tap-driven; content owns horizontal swiping.** The bottom tabs are Feed, Explore, and Conversations. Horizontal swiping is reserved for moving between posts in the detail reader.
-- **Utility destinations live in the overflow menu, not the bottom bar.** Saved, theme controls, export, external site links, and About are reached through the three-dot menu, because they are not daily reading surfaces.
-- **Back returns to the originating list and scroll position.** Opening a post from any list builds a swipeable deck from that list; leaving the detail screen returns to where the reader left off.
-- **Comment depth is indented but capped** (eight levels) so deep threads remain readable on a phone.
+- **Detail screens are selection-first; list screens are tap-first.** Post bodies, comment bodies, and transcripts are selectable and copyable. Feed and list rows are optimized for tapping (with long-press contextual actions) and are not wrapped in selection containers.
+- **Bottom navigation is tap-driven; content owns horizontal swiping.** The four permanent bottom tabs are Feed, Explore, Conversations, and Saved. Re-tapping an active destination scrolls to the top. Horizontal swiping is reserved for moving between posts in the detail reader and switching sub-tabs inside Explore.
+- **Utility destinations live in the overflow menu, not the bottom bar.** Settings, About, and external site links are reached through the three-dot menu.
+- **Back returns to the originating list and scroll position.** Opening a post from any list builds a bounded swipeable deck from that list; leaving the detail screen returns to where the reader left off.
+- **Comment depth is indented but capped** (eight levels) so deep threads remain readable on a phone, with collapsible threads, in-thread search, and quick next-thread navigation.
 
 ## Screen inventory
 
 | Screen | Brand | Contents |
 |---|---|---|
-| Feed | MR | Latest posts, infinite scroll, masthead with tap-to-refresh |
-| Explore | MR | Search, categories, archive discovery |
-| Conversations | CWT | Episode list under the CWT gradient header |
-| Post detail | MR | Post body, threaded comments with sorting, save/share/open actions |
-| Post list | MR | Category, search, and archive result lists |
-| Conversation detail | CWT | Episode content and source links |
-| Saved | MR | Mixed saved posts, comments, and conversations with type labels |
+| Feed | MR | Latest posts with offline cache, read/saved indicators, infinite scroll, masthead with tap-to-refresh |
+| Explore | MR | Search, categories, archive discovery (on-demand loading) |
+| Conversations | CWT | Episode list with offline cache under the CWT gradient header |
+| Saved | MR | Searchable, filterable saved posts, comments (readable in full offline), and conversations |
+| Post detail | MR | Post body, reading preferences sheet, lazy collapsible threaded comments with sorting and search, save/share/open actions |
+| Post list | MR | Category and search result lists |
+| Conversation detail | CWT | Lazy native transcript with in-transcript search, reading preferences, bookmarking, and source links |
+| Settings | MR | Theme, reading typography, notifications, JSON backup export/import, clear reading history |
 | About | MR | App description, privacy policy, notices, version |
 
 ## Rules for new features
