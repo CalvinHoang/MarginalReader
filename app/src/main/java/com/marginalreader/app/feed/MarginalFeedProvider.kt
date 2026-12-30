@@ -10,6 +10,8 @@ import android.net.Uri
 import com.marginalreader.app.BuildConfig
 import com.marginalreader.app.MainActivity
 import com.marginalreader.app.R
+import com.marginalreader.app.data.preferences.ThemeMode
+import com.marginalreader.app.data.preferences.ThemePreferences
 import com.marginalreader.app.data.remote.MrUrls
 import com.marginalreader.app.data.repository.FeedRepository
 import com.marginalreader.app.data.repository.ReadingStateRepository
@@ -37,6 +39,7 @@ interface MarginalFeedProviderEntryPoint {
     fun feedRepository(): FeedRepository
     fun savedRepository(): SavedRepository
     fun readingStateRepository(): ReadingStateRepository
+    fun themePreferences(): ThemePreferences
 }
 
 /**
@@ -83,7 +86,7 @@ class MarginalFeedProvider : ContentProvider() {
                 formatMetaSubtitle(lastRefresh)
             }
         }.getOrDefault("Latest posts")
-        cursor.addRow(arrayOf<Any?>(MASTHEAD_TITLE, subtitle, ACCENT_COLOR, ACCENT_ON_COLOR, STYLE))
+        cursor.addRow(arrayOf<Any?>(MASTHEAD_TITLE, subtitle, ACCENT_COLOR, ACCENT_ON_COLOR, style(ep.themePreferences().themeMode.value)))
         return cursor
     }
 
@@ -154,7 +157,7 @@ class MarginalFeedProvider : ContentProvider() {
         return cached
     }
 
-    /** Serves the fonts [STYLE] names, and nothing else. */
+    /** Serves the fonts [style] names, and nothing else. */
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val font = FONTS[uri.lastPathSegment]
         if (matcher.match(uri) != CODE_FONT || mode != "r" || font == null) throw FileNotFoundException(uri.toString())
@@ -228,9 +231,15 @@ class MarginalFeedProvider : ContentProvider() {
             "open_sans_semibold.ttf" to R.font.open_sans_semibold,
         )
 
-        /** The app's own dark look: MrHeader's masthead, the theme's dark palette and its type. */
-        internal const val STYLE = """{
-            "background": "#101312", "text": "#E8E6E1", "muted": "#A9AFAB", "accent": "#00C79F", "divider": "#2A2F2D",
+        // The theme's palettes. The light accent is a darker green, since the brand green is too pale to read on white.
+        private const val LIGHT =
+            """"background": "#FFFFFF", "text": "#111111", "muted": "#666666", "accent": "#007A62", "divider": "#E7E7E7""""
+        private const val DARK =
+            """"background": "#101312", "text": "#E8E6E1", "muted": "#A9AFAB", "accent": "#00C79F", "divider": "#2A2F2D""""
+
+        /** The app's own look: MrHeader's masthead, the theme's type, and light unless the app is set to dark. */
+        internal fun style(theme: ThemeMode): String = """{
+            ${if (theme == ThemeMode.DARK) DARK else LIGHT},
             "title_size": 19, "lead_title_size": 27, "body_size": 15, "hide_read": false,
             "fonts": {
                 "masthead": [{"file": "roboto_flex_regular.ttf"}],
